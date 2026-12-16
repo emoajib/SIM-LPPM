@@ -40,6 +40,7 @@ halaman/modul baru. Tiap kelas memiliki:
 | BC-16 | Logo navbar tidak kontras dengan background gradasi biru gelap tema modern | `BC16Test` |
 | BC-17 | Logo navbar tidak terlihat / warna putih logo hilang di tema modern | `BC17Test` |
 | BC-18 | Kartu Riwayat Tri Dharma Terakhir hanya menampilkan placeholder statis | `BC18Test` |
+| BC-19 | Installer publik `/install` dapat diakses tanpa login pada aplikasi terpasang | `BC19Test`, guard `isInstalled` Wizard+command, `InstallerMiddleware` terdaftar |
 
 Detail tiap kelas: lihat file `BC-0x-*.md`.
 

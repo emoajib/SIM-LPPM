@@ -14,6 +14,12 @@ class FakeInstallationService extends InstallationService
 
     private array $storedConfig = [];
 
+    public function isInstalled(): bool
+    {
+        // Wizard tests simulate a fresh (not-yet-installed) application.
+        return false;
+    }
+
     public function checkEnvironment(): array
     {
         return [];

@@ -68,6 +68,9 @@ class InstallerWizard extends Component
 
     public function mount(): void
     {
+        // BC-19: never expose the installer on an installed application.
+        abort_if($this->installationService->isInstalled(), 404);
+
         // Check environment on load
         $this->checkEnvironment();
 
@@ -220,6 +223,9 @@ class InstallerWizard extends Component
 
     public function startInstallation(): void
     {
+        // BC-19: defense in depth — re-check at mutation entry point.
+        abort_if($this->installationService->isInstalled(), 404);
+
         if ($this->isInstalling) {
             return;
         }

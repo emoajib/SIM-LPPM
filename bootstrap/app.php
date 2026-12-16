@@ -2,6 +2,7 @@
 
 use App\Http\Middleware\ActiveRoleMiddleware;
 use App\Http\Middleware\EnsureLetterModuleActive;
+use App\Http\Middleware\InstallerMiddleware;
 use App\Http\Middleware\RecordActivity;
 use App\Services\ErrorSignatureRecorder;
 use Illuminate\Auth\Middleware\EnsureEmailIsVerified;
@@ -44,7 +45,7 @@ return Application::configure(basePath: dirname(__DIR__))
             RecordActivity::class,
         ]);
 
-        // $middleware->prepend(\App\Http\Middleware\InstallerMiddleware::class);
+        $middleware->prepend(InstallerMiddleware::class);
     })
     ->withExceptions(function (Exceptions $exceptions) {
         // W4-H2.2: agregasi kelas error ke error_signatures (dedupe per fingerprint).

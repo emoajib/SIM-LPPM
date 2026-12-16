@@ -9,12 +9,20 @@ use Illuminate\Console\Command;
 
 class RunInstallationCommand extends Command
 {
-    protected $signature = 'app:install-run';
+    protected $signature = 'app:install-run {--force : Run even when the application is already installed (CLI only)}';
 
     protected $description = 'Run installer steps from cached configuration.';
 
     public function handle(InstallationService $installationService): int
     {
+        // BC-19: refuse to re-run the installer on an installed app
+        // unless an operator explicitly forces it from the CLI.
+        if ($installationService->isInstalled() && ! $this->option('force')) {
+            $this->error('Application is already installed. Use --force only from the CLI when you intend to reinstall.');
+
+            return 1;
+        }
+
         if ($installationService->isInstallationRunning()) {
             $this->info('Installation is already running.');
 
