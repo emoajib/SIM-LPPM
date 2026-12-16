@@ -505,6 +505,7 @@ class Show extends Component
     {
         return view('livewire.research.proposal-revision.show', [
             'proposal' => $this->form->proposal,
+            'revisionWindow' => app(LecturerEligibilityService::class)->getRevisionWindow('research'),
         ]);
     }
 }

@@ -44,6 +44,34 @@
         </div>
     @endif
 
+    {{-- BC-22 (§3 langkah 2): jendela revisi + sisa hari --}}
+    @php
+        $revisionWindow = $revisionWindow ?? [];
+    @endphp
+    <div class="col-md-12 mb-3">
+        <div class="alert {{ ($revisionWindow['is_open'] ?? true) ? 'alert-success' : 'alert-warning' }} shadow-sm border-0">
+            <div>
+                <h4 class="alert-title mb-0">Jendela Perbaikan Usulan</h4>
+                <div class="text-secondary small mt-1">
+                    @if (!($revisionWindow['has_schedule'] ?? false))
+                        Masa perbaikan tidak dibatasi jadwal oleh Admin LPPM. Anda tetap dapat memperbaiki dan mengajukan ulang usulan selama berstatus “Perlu Revisi”.
+                    @elseif ($revisionWindow['is_open'] ?? false)
+                        Perbaikan dibuka {{ ($revisionWindow['start'] ?? null)?->format('d F Y') ?? 'sejak awal' }}
+                        s.d. {{ ($revisionWindow['end'] ?? null)?->format('d F Y H:i') ?? 'tanpa batas akhir' }}.
+                        @if (($revisionWindow['remaining_days'] ?? null) !== null)
+                            Sisa waktu perbaikan: ±{{ $revisionWindow['remaining_days'] }} hari.
+                        @endif
+                        Unggah PDF substansi baru beserta RAB yang diperbaiki, simpan sebagai draf, lalu klik Ajukan Revisi.
+                    @elseif ($revisionWindow['not_started'] ?? false)
+                        Perbaikan belum dibuka — jadwal: {{ ($revisionWindow['start'] ?? null)?->format('d F Y') ?? '-' }} s.d. {{ ($revisionWindow['end'] ?? null)?->format('d F Y H:i') ?? '-' }}. Silakan hubungi Admin LPPM bila perlu percepatan.
+                    @else
+                        Masa perbaikan telah ditutup pada {{ ($revisionWindow['end'] ?? null)?->format('d F Y H:i') ?? '-' }}. Halaman ini hanya untuk meninjau; hubungi Admin LPPM untuk perpanjangan masa perbaikan.
+                    @endif
+                </div>
+            </div>
+        </div>
+    </div>
+
     {{-- Catatan Kepala LPPM --}}
     @if ($latestRevisionLog && $latestRevisionLog->notes)
         <div class="col-md-12 mb-3">

@@ -403,6 +403,61 @@ class LecturerEligibilityService
     }
 
     /**
+     * Revision window details for display (BC-22 plan §3 langkah 2).
+     *
+     * @return array{type: string, has_schedule: bool, is_open: bool, not_started: bool, has_ended: bool, start: Carbon|null, end: Carbon|null, remaining_days: int|null}
+     */
+    public function getRevisionWindow(string $type): array
+    {
+        $type = self::normalizeType($type) ?? 'pkm';
+        $startKey = $type === 'research' ? 'research_revision_start_date' : 'community_service_revision_start_date';
+        $endKey = $type === 'research' ? 'research_revision_end_date' : 'community_service_revision_end_date';
+
+        $startRaw = Setting::where('key', $startKey)->value('value');
+        $endRaw = Setting::where('key', $endKey)->value('value');
+
+        try {
+            $start = static::parseScheduleDate($startRaw, 'start');
+        } catch (\Throwable) {
+            $start = null;
+        }
+
+        try {
+            $end = static::parseScheduleDate($endRaw, 'end');
+        } catch (\Throwable) {
+            $end = null;
+        }
+
+        try {
+            $isOpen = static::isWithinSchedule($startRaw, $endRaw);
+        } catch (\Throwable) {
+            $isOpen = false;
+        }
+
+        $now = Carbon::now(self::SCHEDULE_TIMEZONE);
+        $hasEnded = $end !== null && $now->gt((clone $end)->addMinutes(self::GRACE_PERIOD_MINUTES));
+        $notStarted = $start !== null && $now->lt($start);
+
+        $remainingDays = null;
+        if ($end !== null && ! $hasEnded) {
+            $secondsLeft = $end->getTimestamp() - $now->getTimestamp();
+
+            $remainingDays = $secondsLeft > 0 ? (int) ceil($secondsLeft / 86400) : 0;
+        }
+
+        return [
+            'type' => $type,
+            'has_schedule' => ($startRaw !== null && $startRaw !== '') || ($endRaw !== null && $endRaw !== ''),
+            'is_open' => $isOpen,
+            'not_started' => $notStarted,
+            'has_ended' => $hasEnded,
+            'start' => $start,
+            'end' => $end,
+            'remaining_days' => $remainingDays,
+        ];
+    }
+
+    /**
      * Check if final report period is open.
      */
     public function isFinalReportOpen(string $type): bool
