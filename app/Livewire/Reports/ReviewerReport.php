@@ -67,7 +67,7 @@ class ReviewerReport extends Component
     public function mount(): void
     {
         $user = Auth::user();
-        if (! $user || ! $user->hasAnyRole(['admin lppm', 'superadmin', 'rektor', 'kepala lppm'])) {
+        if (! $user || ! $user->hasAnyRole(['admin lppm', 'admin lppm saintek', 'admin lppm dekabita', 'superadmin', 'rektor', 'kepala lppm'])) {
             abort(403, 'Anda tidak memiliki hak akses untuk halaman ini.');
         }
 
@@ -163,6 +163,9 @@ class ReviewerReport extends Component
                 ProposalStatus::REVISION_SUBMITTED,
                 ProposalStatus::APPROVED,
                 ProposalStatus::COMPLETED,
+                // BC-22: usulan lama yang ter-veto rekomendasi reviewer tetap
+                // tampil di laporan (tidak hilang dari data).
+                ProposalStatus::REJECTED,
             ]);
 
         $proposals = $query
@@ -267,39 +270,53 @@ class ReviewerReport extends Component
     #[Computed]
     public function reviewersWorkload()
     {
+        // Semua filter pada bar filter berlaku juga di tab beban kerja:
+        // hitungan penugasan hanya dari usulan yang lolos filter aktif
+        // (tahun akademik, semester, jenis, status, fakultas, prodi,
+        // dan hasil rekomendasi reviewer ronde terakhir).
+        $proposalFilter = function ($pq) {
+            if ($this->yearFilter) {
+                Proposal::applyAcademicYearFilter($pq, $this->yearFilter);
+            }
+            if ($this->semesterFilter !== 'all') {
+                $pq->where('semester', $this->semesterFilter);
+            }
+            if ($this->typeFilter !== 'all') {
+                $pq->where('detailable_type', $this->typeFilter === 'research' ? Research::class : CommunityService::class);
+            }
+            if ($this->statusFilter !== 'all') {
+                $pq->where('status', $this->statusFilter);
+            }
+            if ($this->facultyFilter !== 'all') {
+                $pq->whereHas('submitter.identity', fn ($i) => $i->where('faculty_id', $this->facultyFilter));
+            }
+            if ($this->studyProgramFilter !== 'all') {
+                $pq->whereHas('submitter.identity', fn ($i) => $i->where('study_program_id', $this->studyProgramFilter));
+            }
+        };
+
+        $reviewFilter = function ($query) use ($proposalFilter) {
+            $query->whereHas('proposal', $proposalFilter);
+            if ($this->recommendationFilter !== 'all') {
+                $query->where('recommendation', $this->recommendationFilter)
+                    ->whereRaw('proposal_reviewer.round = (
+                        select max(pr2.round) from proposal_reviewer pr2
+                        where pr2.proposal_id = proposal_reviewer.proposal_id
+                          and pr2.recommendation is not null
+                    )');
+            }
+        };
+
         return User::role('reviewer')
             ->withCount([
-                'reviews as total_assigned' => function ($query) {
-                    if ($this->yearFilter) {
-                        $query->whereHas('proposal', function ($pq) {
-                            Proposal::applyAcademicYearFilter($pq, $this->yearFilter);
-                            if ($this->semesterFilter !== 'all') {
-                                $pq->where('semester', $this->semesterFilter);
-                            }
-                        });
-                    }
-                },
-                'reviews as pending_count' => function ($query) {
+                'reviews as total_assigned' => $reviewFilter,
+                'reviews as pending_count' => function ($query) use ($reviewFilter) {
                     $query->where('status', 'pending');
-                    if ($this->yearFilter) {
-                        $query->whereHas('proposal', function ($pq) {
-                            Proposal::applyAcademicYearFilter($pq, $this->yearFilter);
-                            if ($this->semesterFilter !== 'all') {
-                                $pq->where('semester', $this->semesterFilter);
-                            }
-                        });
-                    }
+                    $reviewFilter($query);
                 },
-                'reviews as completed_count' => function ($query) {
+                'reviews as completed_count' => function ($query) use ($reviewFilter) {
                     $query->where('status', 'completed');
-                    if ($this->yearFilter) {
-                        $query->whereHas('proposal', function ($pq) {
-                            Proposal::applyAcademicYearFilter($pq, $this->yearFilter);
-                            if ($this->semesterFilter !== 'all') {
-                                $pq->where('semester', $this->semesterFilter);
-                            }
-                        });
-                    }
+                    $reviewFilter($query);
                 },
             ])
             ->with(['identity.faculty'])
@@ -320,6 +337,9 @@ class ReviewerReport extends Component
                 ProposalStatus::REVISION_SUBMITTED,
                 ProposalStatus::APPROVED,
                 ProposalStatus::COMPLETED,
+                // BC-22: usulan lama yang ter-veto rekomendasi reviewer tetap
+                // tampil di laporan (tidak hilang dari data).
+                ProposalStatus::REJECTED,
             ])
             ->when($year, fn ($q) => $q->forAcademicYear($year))
             ->when($this->semesterFilter !== 'all', fn ($q) => $q->where('semester', $this->semesterFilter))
@@ -334,6 +354,9 @@ class ReviewerReport extends Component
                 ProposalStatus::REVISION_SUBMITTED,
                 ProposalStatus::APPROVED,
                 ProposalStatus::COMPLETED,
+                // BC-22: usulan lama yang ter-veto rekomendasi reviewer tetap
+                // tampil di laporan (tidak hilang dari data).
+                ProposalStatus::REJECTED,
             ])
             ->when($year, fn ($q) => $q->forAcademicYear($year))
             ->when($this->semesterFilter !== 'all', fn ($q) => $q->where('semester', $this->semesterFilter))
@@ -420,6 +443,7 @@ class ReviewerReport extends Component
             ProposalStatus::REVISION_SUBMITTED,
             ProposalStatus::APPROVED,
             ProposalStatus::COMPLETED,
+            ProposalStatus::REJECTED,
         ])->map(fn (ProposalStatus $s) => [
             'value' => $s->value,
             'label' => $s->label(),

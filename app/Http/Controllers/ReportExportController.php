@@ -1333,6 +1333,8 @@ class ReportExportController extends Controller
                     ProposalStatus::REVISION_SUBMITTED,
                     ProposalStatus::APPROVED,
                     ProposalStatus::COMPLETED,
+                    // BC-22: usulan lama yang ter-veto rekomendasi reviewer tetap tampil.
+                    ProposalStatus::REJECTED,
                 ])
                 ->when($year, fn ($q) => $q->forAcademicYear($year))
                 ->when($semester && $semester !== 'all', fn ($q) => $q->where('semester', $semester))

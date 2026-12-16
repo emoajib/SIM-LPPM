@@ -44,6 +44,8 @@ class ReviewerReportExport implements FromView, ShouldAutoSize, WithStyles
                 ProposalStatus::REVISION_SUBMITTED,
                 ProposalStatus::APPROVED,
                 ProposalStatus::COMPLETED,
+                // BC-22: usulan lama yang ter-veto rekomendasi reviewer tetap tampil.
+                ProposalStatus::REJECTED,
             ])
             ->when($year, fn ($q) => $q->forAcademicYear($year))
             ->when($this->semester && $this->semester !== 'all', fn ($q) => $q->where('semester', $this->semester))
@@ -126,40 +128,50 @@ class ReviewerReportExport implements FromView, ShouldAutoSize, WithStyles
             return $b->created_at <=> $a->created_at;
         })->values();
 
-        // 2. Fetch Reviewers (for workload rekap)
+        // 2. Fetch Reviewers (for workload rekap) — filter sama dengan layar
+        $proposalFilter = function ($pq) use ($year) {
+            if ($year) {
+                $pq->forAcademicYear($year);
+            }
+            if ($this->semester && $this->semester !== 'all') {
+                $pq->where('semester', $this->semester);
+            }
+            if ($this->type && $this->type !== 'all') {
+                $pq->where('detailable_type', $this->type === 'research' ? Research::class : CommunityService::class);
+            }
+            if ($this->status && $this->status !== 'all') {
+                $pq->where('status', $this->status);
+            }
+            if ($this->facultyId && $this->facultyId !== 'all') {
+                $pq->whereHas('submitter.identity', fn ($i) => $i->where('faculty_id', $this->facultyId));
+            }
+            if ($this->studyProgramId && $this->studyProgramId !== 'all') {
+                $pq->whereHas('submitter.identity', fn ($i) => $i->where('study_program_id', $this->studyProgramId));
+            }
+        };
+
+        $reviewFilter = function ($query) use ($proposalFilter) {
+            $query->whereHas('proposal', $proposalFilter);
+            if ($this->recommendation && $this->recommendation !== 'all') {
+                $query->where('recommendation', $this->recommendation)
+                    ->whereRaw('proposal_reviewer.round = (
+                        select max(pr2.round) from proposal_reviewer pr2
+                        where pr2.proposal_id = proposal_reviewer.proposal_id
+                          and pr2.recommendation is not null
+                    )');
+            }
+        };
+
         $reviewers = User::role('reviewer')
             ->withCount([
-                'reviews as total_assigned' => function ($query) use ($year) {
-                    if ($year) {
-                        $query->whereHas('proposal', function ($pq) use ($year) {
-                            $pq->forAcademicYear($year);
-                            if ($this->semester && $this->semester !== 'all') {
-                                $pq->where('semester', $this->semester);
-                            }
-                        });
-                    }
-                },
-                'reviews as pending_count' => function ($query) use ($year) {
+                'reviews as total_assigned' => $reviewFilter,
+                'reviews as pending_count' => function ($query) use ($reviewFilter) {
                     $query->where('status', ReviewStatus::PENDING->value);
-                    if ($year) {
-                        $query->whereHas('proposal', function ($pq) use ($year) {
-                            $pq->forAcademicYear($year);
-                            if ($this->semester && $this->semester !== 'all') {
-                                $pq->where('semester', $this->semester);
-                            }
-                        });
-                    }
+                    $reviewFilter($query);
                 },
-                'reviews as completed_count' => function ($query) use ($year) {
+                'reviews as completed_count' => function ($query) use ($reviewFilter) {
                     $query->where('status', 'completed');
-                    if ($year) {
-                        $query->whereHas('proposal', function ($pq) use ($year) {
-                            $pq->forAcademicYear($year);
-                            if ($this->semester && $this->semester !== 'all') {
-                                $pq->where('semester', $this->semester);
-                            }
-                        });
-                    }
+                    $reviewFilter($query);
                 },
             ])
             ->with(['identity.faculty'])
