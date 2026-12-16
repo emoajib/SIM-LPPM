@@ -27,8 +27,11 @@ jobs:
             - name: Install Dependencies
               run: composer install --no-interaction --prefer-dist --no-scripts
 
-            - name: Run Composer Audit
-              run: composer audit || true # non-blocking — hanya laporan
+            - name: Run Composer Audit (production gate)
+              run: composer audit --no-dev
+
+            - name: Run Composer Audit (all deps, report only)
+              run: composer audit || true
 
     # ──────────────────────────────────────────────
     # JOB 2: NPM / Bun Dependency Audit
