@@ -4,7 +4,9 @@ namespace App\Livewire\Actions;
 
 use App\Enums\ProposalStatus;
 use App\Models\ProposalReviewer;
+use App\Models\ProposalStatusLog;
 use App\Models\ReviewLog;
+use App\Models\Setting;
 use App\Models\User;
 use App\Services\NotificationService;
 use Illuminate\Support\Facades\Auth;
@@ -77,8 +79,19 @@ class CompleteReviewAction
             $this->sendNotifications($proposal, $review->user, $review);
 
             if ($proposal->allReviewsCompleted()) {
+                $oldStatus = $proposal->status;
                 $finalStatus = $this->calculateFinalStatus($proposal);
                 $proposal->update(['status' => $finalStatus]);
+
+                ProposalStatusLog::create([
+                    'proposal_id' => $proposal->id,
+                    'user_id' => Auth::id(),
+                    'status_before' => $oldStatus,
+                    'status_after' => $finalStatus,
+                    'body' => 'Hasil review selesai',
+                    'notes' => $this->finalStatusNote($proposal, $finalStatus),
+                    'at' => now(),
+                ]);
 
                 // Send notification that all reviews are completed
                 $this->sendAllReviewsCompletedNotification($proposal);
@@ -167,10 +180,15 @@ class CompleteReviewAction
     /**
      * Calculate final proposal status based on all reviewer recommendations.
      *
-     * Logic:
+     * Campus rule (BC-22, flag reviewer_reject_as_revision, default on):
+     * a reviewer "rejected" recommendation is returned for revision —
+     * the proposal is not terminally rejected and remains eligible for
+     * funding after the lecturer fixes it and Kepala LPPM approves.
+     * With the flag off, the legacy veto behavior is restored.
+     *
+     * Logic (flag on):
      * - All APPROVED → APPROVED
-     * - Any REJECTED → REJECTED
-     * - Mixed/has REVISION_NEEDED → REVISION_NEEDED
+     * - Anything else (incl. any REJECTED) → REVISION_NEEDED
      */
     protected function calculateFinalStatus($proposal): ProposalStatus
     {
@@ -185,17 +203,51 @@ class CompleteReviewAction
             return ProposalStatus::REVISION_NEEDED;
         }
 
-        // Any REJECTED → REJECTED
-        if ($recommendations->contains(ProposalStatus::REJECTED)) {
-            return ProposalStatus::REJECTED;
-        }
-
         // All APPROVED → APPROVED
         if ($recommendations->every(fn ($r) => $r === ProposalStatus::APPROVED)) {
             return ProposalStatus::APPROVED;
         }
 
-        // Mixed/has REVISION_NEEDED → REVISION_NEEDED
+        if ($this->rejectAsRevisionEnabled()) {
+            return ProposalStatus::REVISION_NEEDED;
+        }
+
+        // Legacy behavior (flag off): any REJECTED vetoes the proposal.
+        if ($recommendations->contains(ProposalStatus::REJECTED)) {
+            return ProposalStatus::REJECTED;
+        }
+
         return ProposalStatus::REVISION_NEEDED;
+    }
+
+    protected function rejectAsRevisionEnabled(): bool
+    {
+        $raw = Setting::get('reviewer_reject_as_revision', true);
+
+        return filter_var($raw, FILTER_VALIDATE_BOOLEAN);
+    }
+
+    protected function finalStatusNote($proposal, ProposalStatus $finalStatus): string
+    {
+        $summary = $proposal->reviewers()
+            ->whereNotNull('recommendation')
+            ->get()
+            ->groupBy('recommendation')
+            ->map(fn ($group) => $group->count())
+            ->all();
+
+        $summaryText = collect($summary)
+            ->map(fn ($count, $recommendation) => "{$recommendation}: {$count}")
+            ->implode(', ');
+
+        $note = "Ringkasan rekomendasi reviewer: {$summaryText}. Status hasil review: {$finalStatus->value}.";
+
+        if ($finalStatus === ProposalStatus::REVISION_NEEDED
+            && ($summary[ProposalStatus::REJECTED->value] ?? 0) > 0
+            && $this->rejectAsRevisionEnabled()) {
+            $note .= ' Rekomendasi rejected dikembalikan untuk perbaikan — sesuai aturan kampus usulan tetap dapat didanai setelah perbaikan disetujui Kepala LPPM.';
+        }
+
+        return $note;
     }
 }

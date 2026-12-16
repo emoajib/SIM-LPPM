@@ -400,6 +400,14 @@ class ModernProposalController
                 'name' => $r->user->name,
                 'status' => $r->status,
                 'recommendation' => $r->recommendation,
+                // BC-22: rejected is a recommendation dimension, not a final
+                // funding rejection — surface the same label as classic UI.
+                'recommendation_label' => match ($r->recommendation) {
+                    'approved' => 'Disetujui',
+                    'revision_needed' => 'Perlu revisi',
+                    'rejected' => 'Ditolak (wajib revisi)',
+                    default => null,
+                },
                 'review_notes' => $r->review_notes,
                 'completed_at' => $r->completed_at?->format('d M Y H:i'),
                 'scores' => $r->scores->map(fn ($s) => [

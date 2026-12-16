@@ -24,6 +24,10 @@ class FeatureFlags extends Component
     // Vetted by SOSIOMEN - Manual Review Required by Senior Engineer/Manager
     public int $reviewerCountRequired = 1;
 
+    // BC-22: reviewer "rejected" returns the proposal for revision
+    // (funding stays open) instead of terminally rejecting it.
+    public bool $reviewerRejectAsRevision = true;
+
     public function mount(): void
     {
         abort_unless(Auth::user()?->activeHasRole('admin lppm') || Auth::user()?->activeHasRole('superadmin'), 403);
@@ -36,6 +40,7 @@ class FeatureFlags extends Component
         $this->featureCommunityPartnerRequired = Setting::get('feature_community_partner_required', true);
         // Vetted by SOSIOMEN - Manual Review Required by Senior Engineer/Manager
         $this->reviewerCountRequired = (int) Setting::get('reviewer_count_required', 1);
+        $this->reviewerRejectAsRevision = filter_var(Setting::get('reviewer_reject_as_revision', true), FILTER_VALIDATE_BOOLEAN);
     }
 
     public function updated(string $property, mixed $value): void
@@ -77,6 +82,10 @@ class FeatureFlags extends Component
         // Vetted by SOSIOMEN - Manual Review Required by Senior Engineer/Manager
         if ($property === 'reviewerCountRequired') {
             Setting::set('reviewer_count_required', (int) $value, 'integer');
+        }
+
+        if ($property === 'reviewerRejectAsRevision') {
+            Setting::set('reviewer_reject_as_revision', (bool) $value, 'boolean');
         }
 
         // We dispatch a browser event or notify the user

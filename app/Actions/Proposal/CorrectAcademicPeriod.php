@@ -2,11 +2,13 @@
 
 namespace App\Actions\Proposal;
 
+use App\Enums\ProposalStatus;
 use App\Models\Proposal;
 use App\Models\ProposalStatusLog;
 use App\Models\Research;
 use App\Models\User;
 use App\Notifications\AcademicPeriodCorrected;
+use App\Notifications\ProposalReopenedForRevision;
 use App\Services\BudgetValidationService;
 use App\Support\AcademicPeriod;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -116,6 +118,58 @@ class CorrectAcademicPeriod
                     $newLabel.' '.ucfirst($semester),
                     $budgetViolation ? trim((string) $budgetReason) : null,
                 ));
+            }
+
+            return $locked->refresh();
+        });
+    }
+
+    /**
+     * Reopen a reviewer-rejected proposal for revision (decision K3).
+     * Eligibility is decided by ProposalPolicy::reopenRejectedToRevision
+     * and re-checked on the locked row inside the transaction.
+     */
+    public function reopenToRevision(User $actor, Proposal $proposal, string $reason): Proposal
+    {
+        $reason = trim($reason);
+
+        if (strlen($reason) < 10) {
+            throw ValidationException::withMessages(['reason' => ['Alasan pembukaan kembali wajib diisi (minimal 10 karakter).']]);
+        }
+
+        return DB::transaction(function () use ($actor, $proposal, $reason) {
+            $locked = Proposal::query()
+                ->with(['submitter', 'teamMembers', 'detailable'])
+                ->lockForUpdate()
+                ->findOrFail($proposal->id);
+
+            if (! $actor->can('reopenRejectedToRevision', $locked)) {
+                throw new AuthorizationException('Usulan ini tidak dapat dibuka kembali untuk perbaikan.');
+            }
+
+            $oldStatus = $locked->status;
+            $locked->forceFill(['status' => ProposalStatus::REVISION_NEEDED])->save();
+
+            ProposalStatusLog::create([
+                'proposal_id' => $locked->id,
+                'user_id' => $actor->id,
+                'status_before' => $oldStatus,
+                'status_after' => ProposalStatus::REVISION_NEEDED,
+                'body' => 'Dibuka kembali untuk perbaikan',
+                'notes' => "Usulan yang sebelumnya rejected berdasarkan rekomendasi reviewer dibuka kembali oleh Admin LPPM sesuai aturan kampus.\nAlasan: {$reason}",
+                'at' => now(),
+            ]);
+
+            $recipients = collect();
+            if ($locked->submitter) {
+                $recipients->push($locked->submitter);
+            }
+            $recipients = $recipients->merge($locked->teamMembers)
+                ->unique('id')
+                ->reject(fn (User $user) => $user->id === $actor->id);
+
+            foreach ($recipients as $recipient) {
+                $recipient->notify(new ProposalReopenedForRevision($locked));
             }
 
             return $locked->refresh();

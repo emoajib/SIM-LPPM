@@ -58,7 +58,7 @@ export default function ProposalShowIndex() {
     const reviewerColumns = [
         { key: "name", label: "Reviewer", render: (r) => r.name },
         { key: "status", label: "Status", render: (r) => r.status },
-        { key: "recommendation", label: "Rekomendasi", render: (r) => r.recommendation || "-" },
+        { key: "recommendation", label: "Rekomendasi", render: (r) => r.recommendation_label || r.recommendation || "-" },
         { key: "completed_at", label: "Selesai", render: (r) => r.completed_at || "-" },
     ];
 

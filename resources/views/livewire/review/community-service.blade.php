@@ -185,7 +185,7 @@
                                             @if ($review->recommendation === 'approved')
                                                 <span class="text-success fw-medium">✓ Disetujui</span>
                                             @elseif ($review->recommendation === 'rejected')
-                                                <span class="text-danger fw-medium">✗ Ditolak</span>
+                                                <span class="text-warning fw-medium">✗ Ditolak (wajib revisi)</span>
                                             @else
                                                 <span class="text-warning fw-medium">↺ Revisi</span>
                                             @endif

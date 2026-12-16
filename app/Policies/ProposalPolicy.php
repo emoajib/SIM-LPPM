@@ -161,6 +161,33 @@ class ProposalPolicy
     }
 
     /**
+     * Reopen a terminally rejected proposal for revision (decision K3).
+     * Only when the rejection came from a reviewer recommendation —
+     * proposals rejected by an official's recorded decision stay closed.
+     */
+    public function reopenRejectedToRevision(User $user, Proposal $proposal): bool
+    {
+        if (! $user->activeHasAnyRole(User::adminLppmRoles())) {
+            return false;
+        }
+
+        if ($proposal->status !== ProposalStatus::REJECTED) {
+            return false;
+        }
+
+        if (! $proposal->reviewers()->where('recommendation', ProposalStatus::REJECTED->value)->exists()) {
+            return false;
+        }
+
+        $officiallyRejected = $proposal->statusLogs()
+            ->where('status_after', ProposalStatus::REJECTED->value)
+            ->whereHas('user.roles', fn ($q) => $q->whereIn('name', ['kepala lppm', 'dekan']))
+            ->exists();
+
+        return ! $officiallyRejected;
+    }
+
+    /**
      * Clear the "needs budget adjustment" flag after a correction that
      * breached the new period's budget cap (decision D5).
      */

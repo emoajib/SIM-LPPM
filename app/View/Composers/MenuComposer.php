@@ -323,6 +323,13 @@ class MenuComposer
                         'icon' => 'eye',
                         'route' => 'reports.monitoring',
                     ],
+                    // BC-22/K2: peta pipeline & pendanaan untuk Rektor (baca-saja)
+                    [
+                        'title' => 'Rekap Usulan & Pendanaan',
+                        'icon' => 'chart-dots',
+                        'route' => 'reports.rektor-recap',
+                        'roles' => ['admin lppm', 'admin lppm saintek', 'admin lppm dekabita', 'rektor', 'kepala lppm', 'superadmin'],
+                    ],
                     [
                         'title' => 'Laporan Penelitian',
                         'icon' => 'flask',
@@ -380,7 +387,13 @@ class MenuComposer
                 'title' => 'Arsip',
                 'icon' => 'archive',
                 'route' => 'admin.archives',
-                'roles' => ['admin lppm', 'superadmin'],
+                'roles' => ['admin lppm', 'admin lppm saintek', 'admin lppm dekabita', 'superadmin'],
+            ],
+            [
+                'title' => 'Pulihkan Usulan Ditolak Reviewer',
+                'icon' => 'restore',
+                'route' => 'admin-lppm.rejected-recovery',
+                'roles' => ['admin lppm', 'admin lppm saintek', 'admin lppm dekabita', 'superadmin'],
             ],
             // settings:
             // - master data - admin lppm

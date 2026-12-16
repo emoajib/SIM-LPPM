@@ -81,10 +81,12 @@
                             Upload dokumen PDF baru bersifat <strong>opsional</strong> jika tidak ada perubahan substansi.
                         </div>
                     @elseif ($hasRejected)
-                        <div class="alert alert-danger mb-3 py-2">
+                        <div class="alert alert-warning mb-3 py-2">
                             
-                            <strong>Ada reviewer yang merekomendasikan penolakan.</strong>
-                            Baca catatan reviewer dengan seksama. Anda tetap dapat mengajukan perbaikan — keputusan akhir ada di tangan Kepala LPPM.
+                            <strong>Rekomendasi reviewer: belum layak dalam bentuk saat ini.</strong>
+                            Ini <strong>bukan penolakan final</strong>. Sesuai aturan kampus, usulan tetap dapat didanai setelah Anda
+                            memperbaiki sesuai catatan reviewer dan perbaikan disetujui Kepala LPPM. Baca catatan reviewer,
+                            unggah dokumen PDF baru beserta RAB yang diperbaiki, lalu kirim perbaikan secara eksplisit.
                         </div>
                     @else
                         <div class="alert alert-warning mb-3 py-2">
@@ -119,7 +121,7 @@
                                                 };
                                                 $recLabel = match($reviewer->recommendation) {
                                                     'approved' => 'Disetujui',
-                                                    'rejected' => 'Ditolak',
+                                                    'rejected' => 'Ditolak (wajib revisi)',
                                                     default    => 'Perlu Revisi',
                                                 };
                                             @endphp
@@ -519,7 +521,7 @@
                                         </div>
                                         <div class="text-end">
                                             <x-tabler.badge :color="$reviewer->recommendation === 'approved' ? 'success' : ($reviewer->recommendation === 'rejected' ? 'danger' : 'warning')">
-                                                {{ $reviewer->recommendation === 'approved' ? 'Disetujui' : ($reviewer->recommendation === 'rejected' ? 'Ditolak' : 'Perlu Revisi') }}
+                                                {{ $reviewer->recommendation === 'approved' ? 'Disetujui' : ($reviewer->recommendation === 'rejected' ? 'Ditolak (wajib revisi)' : 'Perlu Revisi') }}
                                             </x-tabler.badge>
                                             <div class="mt-1 text-muted small">
                                                 {{ $reviewer->completed_at?->format('d M Y H:i') }}

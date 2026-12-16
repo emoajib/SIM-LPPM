@@ -43,6 +43,7 @@ halaman/modul baru. Tiap kelas memiliki:
 | BC-19 | Installer publik `/install` dapat diakses tanpa login pada aplikasi terpasang | `BC19Test`, guard `isInstalled` Wizard+command, `InstallerMiddleware` terdaftar |
 | BC-20 | Akun hasil import dibuat dengan password default yang diketahui publik | `BC20Test`, `must_change_password` + `EnsurePasswordChanged`, seeder gagal-keras |
 | BC-21 | Login mengautentikasi sesi sebelum tantangan 2FA selesai | `BC21Test`, validasi tanpa login di `Login` |
+| BC-22 | Usulan rejected reviewer dianggap terminal padahal aturan kampus tetap didanai setelah revisi | `BC22Test`, `RektorRecapTest`, `RejectedReviewRecoveryTest`, flag `reviewer_reject_as_revision` |
 
 Detail tiap kelas: lihat file `BC-0x-*.md`.
 

@@ -45,6 +45,7 @@ class FeatureFlagsApiTest extends TestCase
             'surat_wet_signature_bypass',
             'feature_community_partner_required',
             'reviewer_count_required',
+            'reviewer_reject_as_revision',
         ]);
     }
 
@@ -73,6 +74,25 @@ class FeatureFlagsApiTest extends TestCase
         $this->assertTrue((bool) Setting::get('surat_wet_signature_bypass'));
 
         $this->assertGreaterThan(5, (int) Setting::get('menu_cache_version'));
+    }
+
+    /** @test */
+    public function test_admin_can_toggle_reviewer_reject_as_revision_flag(): void
+    {
+        $admin = User::factory()->create();
+        $admin->assignRole('admin lppm');
+
+        $this->actingAs($admin)->putJson('/api/v1/settings/feature-flags', [
+            'reviewer_reject_as_revision' => false,
+        ])->assertOk();
+
+        $this->assertFalse(filter_var(Setting::get('reviewer_reject_as_revision'), FILTER_VALIDATE_BOOLEAN));
+
+        $this->actingAs($admin)->putJson('/api/v1/settings/feature-flags', [
+            'reviewer_reject_as_revision' => true,
+        ])->assertOk();
+
+        $this->assertTrue(filter_var(Setting::get('reviewer_reject_as_revision'), FILTER_VALIDATE_BOOLEAN));
     }
 
     /** @test */

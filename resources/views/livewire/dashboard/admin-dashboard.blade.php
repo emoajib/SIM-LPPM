@@ -14,6 +14,10 @@
                 </a>
             </div>
         </div>
+        {{-- BC-22/K2: pintu masuk Rekap Usulan & Pendanaan (baca-saja) --}}
+        <a href="{{ route('reports.rektor-recap') }}" class="btn btn-outline-primary d-flex align-items-center gap-2" wire:navigate>
+            <span>Rekap Usulan &amp; Pendanaan</span>
+        </a>
         <div class="dropdown">
             <a href="#" class="btn btn-outline-primary dropdown-toggle d-flex align-items-center gap-2" data-bs-toggle="dropdown">
                 

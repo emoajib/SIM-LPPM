@@ -101,7 +101,7 @@ class ReviewLog extends Model
     {
         return match ($this->recommendation) {
             ProposalStatus::APPROVED->value => 'Disetujui',
-            ProposalStatus::REJECTED->value => 'Ditolak',
+            ProposalStatus::REJECTED->value => 'Ditolak (wajib revisi)',
             ProposalStatus::REVISION_NEEDED->value => 'Perlu Revisi',
             default => '-',
         };
@@ -114,7 +114,7 @@ class ReviewLog extends Model
     {
         return match ($this->recommendation) {
             ProposalStatus::APPROVED->value => 'success',
-            ProposalStatus::REJECTED->value => 'danger',
+            ProposalStatus::REJECTED->value => 'warning',
             ProposalStatus::REVISION_NEEDED->value => 'warning',
             default => 'secondary',
         };

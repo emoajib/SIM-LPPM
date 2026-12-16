@@ -66,9 +66,7 @@
                                             <div
                                                 class="rounded-2 {{ $review->recommendation === 'approved'
                                                     ? 'bg-success-lt'
-                                                    : ($review->recommendation === 'rejected'
-                                                        ? 'bg-danger-lt'
-                                                        : 'bg-warning-lt') }} my-2 p-2">
+                                                    : 'bg-warning-lt' }} my-2 p-2">
                                                 <div class="d-flex align-items-center justify-content-between mb-1">
                                                     <div class="d-flex align-items-center small fw-bold">
                                                         @if ($review->recommendation === 'approved')
@@ -76,7 +74,7 @@
                                                             Rekomendasi: Disetujui
                                                         @elseif($review->recommendation === 'rejected')
                                                             
-                                                            Rekomendasi: Ditolak
+                                                            Rekomendasi: Ditolak (wajib revisi)
                                                         @else
                                                             
                                                             Rekomendasi: Perlu Revisi
@@ -537,7 +535,7 @@
                                     @foreach ([
         'approved' => ['label' => 'Disetujui', 'color' => 'success', 'icon' => 'check-circle'],
         'revision_needed' => ['label' => 'Butuh Revisi', 'color' => 'warning', 'icon' => 'refresh-cw'],
-        'rejected' => ['label' => 'Ditolak', 'color' => 'danger', 'icon' => 'x-circle'],
+        'rejected' => ['label' => 'Tidak layak dalam bentuk saat ini — wajib perbaikan', 'color' => 'warning', 'icon' => 'refresh-cw'],
     ] as $value => $meta)
                                         <div class="col-md-4">
                                             <label class="w-100 form-selectgroup-item">
@@ -553,6 +551,11 @@
                                             </label>
                                         </div>
                                     @endforeach
+                                </div>
+                                <div class="text-muted small mt-2">
+                                    Rekomendasi “Tidak layak dalam bentuk saat ini — wajib perbaikan” mengembalikan
+                                    usulan untuk diperbaiki, <strong>bukan penolakan final</strong>. Usulan tetap dapat
+                                    didanai setelah perbaikan disetujui Kepala LPPM.
                                 </div>
                                 @error('recommendation')
                                     <div class="d-block mt-2 invalid-feedback">{{ $message }}</div>

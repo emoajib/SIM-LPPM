@@ -40,6 +40,7 @@ class FeatureFlagsApiController extends Controller
             'surat_wet_signature_bypass' => (bool) Setting::get('surat_wet_signature_bypass', false),
             'feature_community_partner_required' => (bool) Setting::get('feature_community_partner_required', true),
             'reviewer_count_required' => (int) Setting::get('reviewer_count_required', 1),
+            'reviewer_reject_as_revision' => filter_var(Setting::get('reviewer_reject_as_revision', true), FILTER_VALIDATE_BOOLEAN),
         ]);
     }
 
@@ -55,6 +56,7 @@ class FeatureFlagsApiController extends Controller
             'surat_wet_signature_bypass' => 'sometimes|boolean',
             'feature_community_partner_required' => 'sometimes|boolean',
             'reviewer_count_required' => 'sometimes|integer|in:1,2,3',
+            'reviewer_reject_as_revision' => 'sometimes|boolean',
         ]);
 
         $booleans = [
@@ -63,6 +65,7 @@ class FeatureFlagsApiController extends Controller
             'module_persuratan_active',
             'surat_wet_signature_bypass',
             'feature_community_partner_required',
+            'reviewer_reject_as_revision',
         ];
 
         foreach ($booleans as $key) {

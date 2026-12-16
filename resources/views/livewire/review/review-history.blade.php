@@ -91,7 +91,7 @@
                         </div>
                         <div class="col">
                             <div class="font-weight-medium">{{ $this->stats['rejected'] }}</div>
-                            <div class="text-secondary small">Ditolak</div>
+                            <div class="text-secondary small">Ditolak (wajib revisi)</div>
                         </div>
                     </div>
                 </div>
@@ -126,7 +126,7 @@
                         <option value="">Semua Rekomendasi</option>
                         <option value="approved">Disetujui</option>
                         <option value="revision_needed">Butuh Revisi</option>
-                        <option value="rejected">Ditolak</option>
+                        <option value="rejected">Ditolak (wajib revisi)</option>
                     </select>
                 </div>
                 <div class="col-md-2">

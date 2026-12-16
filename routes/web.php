@@ -31,6 +31,7 @@ use App\Http\Controllers\SintaExportController;
 use App\Http\Controllers\ThemeSwitcherController;
 use App\Livewire\Admin\Archive\ManageArchives;
 use App\Livewire\Admin\EligibilityDashboard;
+use App\Livewire\Admin\RejectedReviewRecovery;
 use App\Livewire\AdminLppm\ExportSinta;
 use App\Livewire\AdminLppm\ManualBook\Form as ManualBookForm;
 use App\Livewire\AdminLppm\ManualBook\Index as ManualBookIndex;
@@ -68,6 +69,7 @@ use App\Livewire\Reports\InstitutionalReportMonitoring;
 use App\Livewire\Reports\MonevReport;
 use App\Livewire\Reports\OutputReports;
 use App\Livewire\Reports\PartnerCollaboration;
+use App\Livewire\Reports\RektorRecap;
 use App\Livewire\Reports\Research;
 use App\Livewire\Reports\ReviewerReport;
 use App\Livewire\Research\Proposal\Create;
@@ -159,6 +161,11 @@ Route::middleware(['auth'])->group(function () {
     Route::get('laporan-reviewer', ReviewerReport::class)
         ->middleware(['permission:module_laporan'])
         ->name('reports.reviewer');
+
+    // BC-22/K2: read-only recap for Rektor (no new approval authority)
+    Route::get('/reports/rekap-rektor', RektorRecap::class)
+        ->middleware(['permission:module_laporan'])
+        ->name('reports.rektor-recap');
 
     // User Management Routes
     Route::middleware(['role:admin lppm|superadmin'])->prefix('users')->name('users.')->group(function () {
@@ -556,6 +563,11 @@ Route::middleware(['auth'])->group(function () {
             ->middleware(['role:admin lppm|kepala lppm|rektor'])
             ->name('notification-log');
 
+        // BC-22/K3: one-by-one recovery of reviewer-rejected proposals
+        Route::get('rejected-reviewer-recovery', RejectedReviewRecovery::class)
+            ->middleware(['auth', 'verified', 'role:admin lppm|admin lppm saintek|admin lppm dekabita|superadmin'])
+            ->name('rejected-recovery');
+
         // Monev
         Route::get('monev', MonevIndex::class)
             ->middleware('permission:module_monev')
@@ -817,6 +829,10 @@ Route::group(['middleware' => ['auth', 'verified', 'role:admin lppm|rektor|kepal
     // Vetted by SOSIOMEN - Manual Review Required by Senior Engineer/Manager
     Route::get('/admin/reviewer/export-pdf', [ReportExportController::class, 'reviewerPdf'])->name('reports.reviewer.pdf');
     Route::get('/admin/reviewer/export-excel', [ReportExportController::class, 'reviewerExcel'])->name('reports.reviewer.excel');
+
+    // Rekap Rektor (BC-22/K2) exports — same filters as the on-screen recap
+    Route::get('/admin/rekap-rektor/export-pdf', [ReportExportController::class, 'rektorRecapPdf'])->name('reports.rektor.pdf');
+    Route::get('/admin/rekap-rektor/export-excel', [ReportExportController::class, 'rektorRecapExcel'])->name('reports.rektor.excel');
 });
 
 // Archive Export Routes - Should match archive module permission

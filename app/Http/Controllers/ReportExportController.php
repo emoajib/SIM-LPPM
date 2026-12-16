@@ -12,6 +12,7 @@ use App\Exports\IkuReportExport;
 use App\Exports\MonevRecapExport;
 use App\Exports\OutputReportExport;
 use App\Exports\PartnerCollaborationExport;
+use App\Exports\RektorRecapExport;
 use App\Exports\ResearchProposalExport;
 use App\Exports\ResearchReportExport;
 use App\Exports\ReviewerReportExport;
@@ -29,6 +30,7 @@ use App\Models\ReviewLog;
 use App\Models\User;
 use App\Services\DocumentSignatureService;
 use App\Support\AcademicPeriod;
+use App\Support\RektorRecapSummary;
 use App\Traits\HasIkuCalculations;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Database\Eloquent\Builder;
@@ -1637,6 +1639,85 @@ class ReportExportController extends Controller
             Log::error('Reviewer Excel Export Error: '.$e->getMessage());
 
             return back()->with('error', 'Gagal mengunduh Excel: '.$e->getMessage());
+        }
+    }
+
+    /**
+     * Rekap Rektor (BC-22/K2): read-only pipeline & funding recap.
+     * Both exports read the exact filters used by the on-screen list.
+     *
+     * @return array<string, mixed>
+     */
+    protected function rektorRecapFilters(Request $request): array
+    {
+        $string = fn (string $camel, string $snake, string $default = '') => (string) $request->query($camel, $request->query($snake, $default));
+
+        return [
+            'academicYear' => $string('academicYear', 'academic_year', AcademicPeriod::current()),
+            'semester' => $string('semester', 'semester', 'all'),
+            'type' => $string('type', 'type', 'all'),
+            'facultyId' => $string('facultyId', 'faculty_id'),
+            'studyProgramId' => $string('studyProgramId', 'study_program_id'),
+            'schemeId' => $string('schemeId', 'scheme_id'),
+            'pipeline' => $string('pipeline', 'pipeline', 'all'),
+            'reviewerOutcome' => $string('reviewerOutcome', 'reviewer_outcome', 'all'),
+            'needsBudget' => $string('needsBudget', 'needs_budget', 'all'),
+            'search' => $string('search', 'search'),
+        ];
+    }
+
+    // Vetted by SOSIOMEN - Manual Review Required by Senior Engineer/Manager
+    public function rektorRecapExcel(Request $request)
+    {
+        try {
+            $filters = $this->rektorRecapFilters($request);
+            $periodSlug = str_replace(['/', ' '], '-', (string) ($filters['academicYear'] ?: 'semua'));
+
+            return Excel::download(
+                new RektorRecapExport($filters),
+                'rekap-usulan-rektor-'.$periodSlug.'-'.now()->format('YmdHis').'.xlsx'
+            );
+        } catch (\Throwable $e) {
+            Log::error('Rektor Recap Excel Export Error: '.$e->getMessage());
+
+            return back()->with('error', 'Gagal mengunduh Excel: '.$e->getMessage());
+        }
+    }
+
+    // Vetted by SOSIOMEN - Manual Review Required by Senior Engineer/Manager
+    public function rektorRecapPdf(Request $request)
+    {
+        @ini_set('memory_limit', '512M');
+
+        try {
+            $filters = $this->rektorRecapFilters($request);
+            $isPreview = $request->boolean('preview');
+
+            $proposals = RektorRecapExport::buildQuery($filters)->get();
+
+            $pdfConfig = get_pdf_config('report_compact', 'rekap-rektor');
+            $pdf = Pdf::loadView('reports.rektor-recap-pdf', [
+                'proposals' => $proposals,
+                'filters' => $filters,
+                'totalProposals' => $proposals->count(),
+                'pipelineCounts' => RektorRecapSummary::pipelineCounts($filters),
+                'recovery' => RektorRecapSummary::recoveryCounts($filters),
+                'budget' => RektorRecapSummary::budgetSummary($filters),
+                'pdfConfig' => $pdfConfig,
+            ])->setPaper(
+                normalize_paper_size($pdfConfig['paper_size'] ?? 'a4'),
+                $pdfConfig['orientation'] ?? 'landscape'
+            );
+
+            $filename = ($isPreview ? 'PREVIEW-' : '').'rekap-usulan-rektor-'.now()->format('YmdHis').'.pdf';
+
+            return $isPreview
+                ? $this->pdfInlineResponse($pdf->output(), $filename)
+                : $this->pdfDownloadResponse($pdf->output(), $filename);
+        } catch (\Throwable $e) {
+            Log::error('Rektor Recap PDF Export Error: '.$e->getMessage());
+
+            return back()->with('error', 'Gagal mengunduh PDF: '.$e->getMessage());
         }
     }
 }
