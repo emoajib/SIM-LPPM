@@ -70,7 +70,7 @@ class RestoreData extends Component
         // walau file benar-benar SQL. Rule "extensions" memakai ekstensi nama file asli.
         try {
             $this->validate([
-                'sqlFile' => 'file|extensions:sql,txt|max:524288',
+                'sqlFile' => 'file|extensions:sql,txt|max:10240',
             ]);
         } catch (ValidationException $e) {
             $this->uploadErrorMessage = $e->getMessage();
@@ -122,7 +122,7 @@ class RestoreData extends Component
         try {
             Log::info('RestoreData: Validating ZIP file');
             $this->validate([
-                'zipFile' => 'file|mimes:zip|max:524288',
+                'zipFile' => 'file|mimes:zip|max:10240',
             ]);
         } catch (ValidationException $e) {
             Log::warning('RestoreData: Validation failed', ['errors' => $e->errors()]);

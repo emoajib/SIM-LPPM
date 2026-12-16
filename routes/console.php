@@ -61,6 +61,25 @@ Schedule::command('history:sync')
     ->withoutOverlapping()
     ->description('Sync GitHub commits and workflow runs into dev_events');
 
+// F8: bersihkan berkas temporer Livewire yang terlantar > 24 jam.
+Schedule::call(function () {
+    $dir = storage_path('app/livewire-tmp');
+    if (! is_dir($dir)) {
+        return;
+    }
+    $cutoff = now()->subDay()->getTimestamp();
+    foreach (glob($dir.'/*') ?: [] as $file) {
+        if (is_file($file) && filemtime($file) < $cutoff) {
+            @unlink($file);
+        }
+    }
+})
+    ->dailyAt('04:30')
+    ->name('prune-livewire-temp')
+    ->onOneServer()
+    ->withoutOverlapping()
+    ->description('Prune abandoned Livewire temporary uploads older than 24 hours');
+
 // Rekap mingguan engineering (W4-H3.2/H3.3)
 Schedule::command('digest:weekly')
     ->weeklyOn(1, '05:00')

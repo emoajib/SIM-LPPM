@@ -7,7 +7,7 @@ use App\Models\Institution;
 use App\Models\StudyProgram;
 use App\Models\User;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 use Maatwebsite\Excel\Concerns\ToCollection;
 use Maatwebsite\Excel\Concerns\WithHeadingRow;
 
@@ -156,9 +156,12 @@ class SintaAuthorImport implements ToCollection, WithHeadingRow
                     $user = User::create([
                         'name' => $name,
                         'email' => $email,
-                        'password' => Hash::make('password'),
+                        // BC-20: random unknown temporary password; activation
+                        // happens via the forced password-change flow.
+                        'password' => Str::random(32),
                         'email_verified_at' => now(),
                     ]);
+                    $user->forceFill(['must_change_password' => true])->save();
                     $user->assignRole('dosen');
                 }
 

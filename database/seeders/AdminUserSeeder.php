@@ -27,6 +27,19 @@ class AdminUserSeeder extends Seeder
             return;
         }
 
+        // BC-20: never seed privileged accounts with a default password.
+        // The installer branch supplies its own validated admin password;
+        // the default branch requires a strong INITIAL_ADMIN_PASSWORD.
+        if (! $customAdmin) {
+            $initialPassword = (string) (config('admin.initial_password') ?? '');
+
+            if (strlen($initialPassword) < 12 || $initialPassword === 'password') {
+                throw new \RuntimeException(
+                    'INITIAL_ADMIN_PASSWORD must be set to a strong password of at least 12 characters before seeding admin users.'
+                );
+            }
+        }
+
         if ($customAdmin) {
             // Use custom admin data from installer
             $adminUser = User::firstOrCreate(
@@ -79,6 +92,10 @@ class AdminUserSeeder extends Seeder
 
         $superadmin->assignRole('superadmin');
 
+        if ($superadmin->wasRecentlyCreated) {
+            $superadmin->forceFill(['must_change_password' => true])->save();
+        }
+
         // Create Admin LPPM
         $adminLppm = User::firstOrCreate(
             ['email' => (string) config('admin.admin_lppm.email')],
@@ -101,6 +118,10 @@ class AdminUserSeeder extends Seeder
         }
 
         $adminLppm->assignRole('admin lppm');
+
+        if ($adminLppm->wasRecentlyCreated) {
+            $adminLppm->forceFill(['must_change_password' => true])->save();
+        }
 
         // Create Rektor
         $rektor = User::updateOrCreate(
@@ -136,6 +157,10 @@ class AdminUserSeeder extends Seeder
         }
 
         $rektor->assignRole('rektor');
+
+        if ($rektor->wasRecentlyCreated) {
+            $rektor->forceFill(['must_change_password' => true])->save();
+        }
 
         $this->command->info('Admin users seeded successfully!');
     }

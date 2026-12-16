@@ -2,15 +2,16 @@
 
 use App\Http\Middleware\ActiveRoleMiddleware;
 use App\Http\Middleware\EnsureLetterModuleActive;
+use App\Http\Middleware\EnsurePasswordChanged;
 use App\Http\Middleware\InstallerMiddleware;
 use App\Http\Middleware\RecordActivity;
+use App\Http\Middleware\SecurityHeaders;
 use App\Services\ErrorSignatureRecorder;
 use Illuminate\Auth\Middleware\EnsureEmailIsVerified;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Foundation\Http\Middleware\InvokeDeferredCallbacks;
-use Illuminate\Http\Middleware\ValidatePathEncoding;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Spatie\Permission\Middleware\PermissionMiddleware;
@@ -26,9 +27,16 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware) {
-        $middleware->trustProxies(at: '*');
+        // F6: origin is reached directly (Dominesia), so forwarded headers
+        // are not trusted unless an operator explicitly lists proxy IPs
+        // (e.g. Cloudflare ranges) in TRUSTED_PROXIES.
+        $trustedProxies = array_values(array_filter(array_map(
+            'trim',
+            explode(',', (string) env('TRUSTED_PROXIES', ''))
+        )));
+        $middleware->trustProxies(at: $trustedProxies);
 
-        $middleware->remove(ValidatePathEncoding::class);
+        // ValidatePathEncoding intentionally restored (F9).
         $middleware->remove(InvokeDeferredCallbacks::class);
 
         $middleware->alias([
@@ -43,6 +51,8 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->appendToGroup('web', [
             ActiveRoleMiddleware::class,
             RecordActivity::class,
+            EnsurePasswordChanged::class,
+            SecurityHeaders::class,
         ]);
 
         $middleware->prepend(InstallerMiddleware::class);

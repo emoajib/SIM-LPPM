@@ -432,7 +432,7 @@ if (! function_exists('get_pdf_config')) {
             $customMargins = _build_custom_margins($viewType, $marginDefaults);
 
             $config = [
-                'font_family' => Setting::get($settingFontKey, $fontDefaults[$viewType] ?? 'Arial, Helvetica, sans-serif'),
+                'font_family' => PdfConstants::sanitizeFontFamily((string) Setting::get($settingFontKey, $fontDefaults[$viewType] ?? 'Arial, Helvetica, sans-serif')),
                 'body_font_size' => (int) Setting::get($settingFontSize, $sizeDefaults[$viewType] ?? 11),
                 'compact' => $isCompact,
                 'show_logo' => (bool) Setting::get(PdfConstants::GLOBAL_SHOW_LOGO, true),
@@ -462,7 +462,7 @@ if (! function_exists('get_pdf_config')) {
                 $config['outro_text'] = Setting::get("pdf_content_{$moduleKey}_outro", '');
 
                 if ($overrideFont = Setting::get("pdf_override_{$moduleKey}_font_family")) {
-                    $config['font_family'] = $overrideFont;
+                    $config['font_family'] = PdfConstants::sanitizeFontFamily((string) $overrideFont, $config['font_family']);
                 }
                 if ($overrideSize = Setting::get("pdf_override_{$moduleKey}_font_size")) {
                     $config['body_font_size'] = (int) $overrideSize;

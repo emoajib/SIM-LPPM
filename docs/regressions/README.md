@@ -41,6 +41,8 @@ halaman/modul baru. Tiap kelas memiliki:
 | BC-17 | Logo navbar tidak terlihat / warna putih logo hilang di tema modern | `BC17Test` |
 | BC-18 | Kartu Riwayat Tri Dharma Terakhir hanya menampilkan placeholder statis | `BC18Test` |
 | BC-19 | Installer publik `/install` dapat diakses tanpa login pada aplikasi terpasang | `BC19Test`, guard `isInstalled` Wizard+command, `InstallerMiddleware` terdaftar |
+| BC-20 | Akun hasil import dibuat dengan password default yang diketahui publik | `BC20Test`, `must_change_password` + `EnsurePasswordChanged`, seeder gagal-keras |
+| BC-21 | Login mengautentikasi sesi sebelum tantangan 2FA selesai | `BC21Test`, validasi tanpa login di `Login` |
 
 Detail tiap kelas: lihat file `BC-0x-*.md`.
 

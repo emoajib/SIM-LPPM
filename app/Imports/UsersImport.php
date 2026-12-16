@@ -8,8 +8,9 @@ use App\Models\StudyProgram;
 use App\Models\User;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules\Password as PasswordRule;
 use Maatwebsite\Excel\Concerns\ToCollection;
 use Maatwebsite\Excel\Concerns\WithHeadingRow;
 use Maatwebsite\Excel\Concerns\WithValidation;
@@ -20,13 +21,19 @@ class UsersImport implements ToCollection, WithHeadingRow, WithValidation
     {
         DB::transaction(function () use ($collection) {
             foreach ($collection as $row) {
+                // BC-20: a supplied initial password must satisfy the global
+                // password policy; when absent, generate an unknown random
+                // temporary. Either way the user must replace it at login.
+                $initialPassword = ! empty($row['password']) ? (string) $row['password'] : Str::random(32);
+
                 $user = User::create([
                     'name' => $row['name'],
                     'username' => ! empty($row['username']) ? $row['username'] : null,
                     'email' => $row['email'],
-                    'password' => Hash::make($row['password']),
+                    'password' => $initialPassword,
                     'email_verified_at' => now(),
                 ]);
+                $user->forceFill(['must_change_password' => true])->save();
 
                 $user->assignRole(strtolower($row['type']));
 
@@ -70,7 +77,7 @@ class UsersImport implements ToCollection, WithHeadingRow, WithValidation
             'name' => 'required|string|max:255',
             'username' => 'nullable|string|max:50|unique:users,username',
             'email' => ['required', 'email', Rule::unique('users', 'email')],
-            'password' => 'required|string|min:6',
+            'password' => ['nullable', 'string', PasswordRule::defaults()],
             'nidn' => ['required', Rule::unique('identities', 'identity_id')],
             'type' => ['required', Rule::in(['dosen', 'mahasiswa'])],
             'sinta' => 'nullable',

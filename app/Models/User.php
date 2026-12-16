@@ -150,6 +150,7 @@ class User extends Authenticatable implements HasMedia
             'email_verified_at' => 'datetime',
             'last_active_at' => 'datetime',
             'password' => 'hashed',
+            'must_change_password' => 'boolean',
         ];
     }
 
@@ -258,6 +259,22 @@ class User extends Authenticatable implements HasMedia
     }
 
     /**
+     * Canonical Admin LPPM roles (single source of truth for Policy/UI/API).
+     * The saintek/dekabita variants are full Admin LPPM roles.
+     *
+     * @var list<string>
+     */
+    public const ADMIN_LPPM_ROLES = ['admin lppm', 'admin lppm saintek', 'admin lppm dekabita'];
+
+    /**
+     * @return list<string>
+     */
+    public static function adminLppmRoles(): array
+    {
+        return [...self::ADMIN_LPPM_ROLES, 'superadmin'];
+    }
+
+    /**
      * Get the active role for this user from the session.
      */
     public function activeRole(): ?string
@@ -273,6 +290,12 @@ class User extends Authenticatable implements HasMedia
         $active = $this->activeRole();
 
         if ($active === $role) {
+            return true;
+        }
+
+        // All Admin LPPM variants are full Admin LPPM (decision D4): a check
+        // for 'admin lppm' passes for any canonical Admin LPPM active role.
+        if ($role === 'admin lppm' && in_array($active, self::ADMIN_LPPM_ROLES, true)) {
             return true;
         }
 

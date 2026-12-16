@@ -11,7 +11,7 @@
         </testsuite>
         <testsuite name="Feature">
             <directory>tests/Feature</directory>
-            <!-- TwoFactorAuthenticationTest tests are skipped: enable Features::twoFactorAuthentication() in config/fortify.php -->
+            <!-- Two-factor authentication is enabled in config/fortify.php (F4/BC-21). -->
         </testsuite>
     </testsuites>
     <source>

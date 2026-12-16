@@ -13,5 +13,7 @@ return [
         'email' => env('REKTOR_EMAIL', 'rektor@email.com'),
         'name' => env('REKTOR_NAME', 'Ali Imron'),
     ],
-    'initial_password' => env('INITIAL_ADMIN_PASSWORD', 'password'),
+    // BC-20: no usable default. AdminUserSeeder refuses to run in any
+    // environment without a strong INITIAL_ADMIN_PASSWORD.
+    'initial_password' => env('INITIAL_ADMIN_PASSWORD'),
 ];

@@ -130,7 +130,9 @@ return [
 
     'temporary_file_upload' => [
         'disk' => env('LIVEWIRE_TEMPORARY_FILE_UPLOAD_DISK'), // Example: 'local', 'public'       | Default: 'default'
-        'rules' => ['required', 'file', 'max:524288'], // 512MB limit in KB
+        // F8: temporary uploads are capped at the largest per-field limit
+        // (10 MB). Large backup restores use the server-side file scanner.
+        'rules' => ['required', 'file', 'max:10240'], // 10MB limit in KB
         'directory' => null,                                  // Example: 'tmp'                     | Default: 'livewire-tmp'
         'middleware' => null,                                 // Example: 'throttle:5,1'            | Default: 'throttle:60,1'
         'preview_mimes' => [                                  // Supported file types for temporary pre-signed file URLs...

@@ -24,7 +24,7 @@ class UserImportCommandTest extends TestCase
         // Mock Excel facade
         Excel::shouldReceive('toArray')
             ->andReturn([[
-                ['name' => 'Command User', 'email' => 'command@example.com', 'password' => 'password', 'nidn' => '99999', 'type' => 'dosen', 'inst' => 'INST', 'prodi' => 'PRODI', 'sinta' => '999999', 'address' => 'Jl. Command', 'birthdate' => '1990-01-01', 'birthplace' => 'Jakarta'],
+                ['name' => 'Command User', 'email' => 'command@example.com', 'password' => 'Password123!', 'nidn' => '99999', 'type' => 'dosen', 'inst' => 'INST', 'prodi' => 'PRODI', 'sinta' => '999999', 'address' => 'Jl. Command', 'birthdate' => '1990-01-01', 'birthplace' => 'Jakarta'],
             ]]);
 
         Excel::shouldReceive('import')

@@ -58,7 +58,7 @@ class UserImportTest extends TestCase
 
         Excel::shouldReceive('toArray')
             ->andReturn([[
-                ['name' => 'John Doe', 'email' => 'john@example.com', 'password' => 'password', 'nidn' => '12345', 'type' => 'dosen', 'inst' => 'INST', 'prodi' => 'PRODI', 'sinta' => '123456', 'address' => 'Jl. Test', 'birthdate' => '1990-01-01', 'birthplace' => 'Surabaya'],
+                ['name' => 'John Doe', 'email' => 'john@example.com', 'password' => 'Password123!', 'nidn' => '12345', 'type' => 'dosen', 'inst' => 'INST', 'prodi' => 'PRODI', 'sinta' => '123456', 'address' => 'Jl. Test', 'birthdate' => '1990-01-01', 'birthplace' => 'Surabaya'],
             ]]);
 
         $file = UploadedFile::fake()->create('users.xlsx');
@@ -80,7 +80,7 @@ class UserImportTest extends TestCase
 
         Excel::shouldReceive('toArray')
             ->andReturn([[
-                ['name' => 'John Doe', 'email' => 'john@example.com', 'password' => 'password', 'nidn' => '12345', 'type' => 'dosen', 'inst' => 'INST', 'prodi' => 'PRODI', 'sinta' => '123456', 'address' => 'Jl. Test', 'birthdate' => '1990-01-01', 'birthplace' => 'Surabaya'],
+                ['name' => 'John Doe', 'email' => 'john@example.com', 'password' => 'Password123!', 'nidn' => '12345', 'type' => 'dosen', 'inst' => 'INST', 'prodi' => 'PRODI', 'sinta' => '123456', 'address' => 'Jl. Test', 'birthdate' => '1990-01-01', 'birthplace' => 'Surabaya'],
             ]]);
 
         Excel::shouldReceive('import');

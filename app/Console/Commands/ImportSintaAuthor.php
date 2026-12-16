@@ -7,7 +7,7 @@ use App\Models\Institution;
 use App\Models\StudyProgram;
 use App\Models\User;
 use Illuminate\Console\Command;
-use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 // We might use this if we want to use the facade, but we can use PHPOffice directly to avoid facade issues in commands sometimes
 use PhpOffice\PhpSpreadsheet\IOFactory;
 
@@ -203,9 +203,11 @@ class ImportSintaAuthor extends Command
                         $user = User::create([
                             'name' => $name,
                             'email' => $email,
-                            'password' => Hash::make('password'), // Default password
+                            // BC-20: random unknown temporary password.
+                            'password' => Str::random(32),
                             'email_verified_at' => now(),
                         ]);
+                        $user->forceFill(['must_change_password' => true])->save();
                         $user->assignRole('dosen');
                         $created++;
                     }

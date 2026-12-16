@@ -504,6 +504,7 @@ class Index extends Component
 
             $user->update([
                 'password' => Hash::make($this->massResetPassword),
+                'must_change_password' => true,
             ]);
             $count++;
         }
@@ -541,6 +542,7 @@ class Index extends Component
 
         $user->update([
             'password' => Hash::make($newPassword),
+            'must_change_password' => true,
         ]);
 
         // Kirim password baru ke email user (domain: namalengkapdosen@itsnupekalongan.ac.id)

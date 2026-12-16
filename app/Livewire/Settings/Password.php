@@ -38,6 +38,7 @@ class Password extends Component
 
         Auth::user()->update([
             'password' => Hash::make($validated['password']),
+            'must_change_password' => false,
         ]);
 
         ActivityLog::create([

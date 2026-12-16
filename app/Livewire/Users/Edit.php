@@ -234,6 +234,8 @@ class Edit extends Component
             // Only update password if provided
             if (! empty($validated['password'])) {
                 $user->password = Hash::make($validated['password']);
+                // Admin-set passwords are temporary for the target user (BC-20).
+                $user->must_change_password = $user->id !== auth()->id();
             }
 
             if ($user->isDirty('email')) {

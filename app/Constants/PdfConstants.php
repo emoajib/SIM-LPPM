@@ -148,4 +148,34 @@ class PdfConstants
     {
         return self::PREFIX_CONTENT."{$moduleKey}_{$suffix}";
     }
+
+    /** Font families the PDF renderer (Dompdf) has available. */
+    public const ALLOWED_FONT_FAMILIES = [
+        'Arial', 'Helvetica', 'Times New Roman', 'Times', 'Georgia', 'Verdana',
+        'Courier New', 'Courier', 'DejaVu Sans', 'DejaVu Serif',
+        'Liberation Sans', 'Liberation Serif', 'serif', 'sans-serif', 'monospace',
+    ];
+
+    /**
+     * Reduce an arbitrary font-family setting to the allowed families.
+     * The value is printed unescaped into PDF stylesheets, so anything
+     * outside the allowlist (CSS delimiters, url(), expressions) is dropped.
+     */
+    public static function sanitizeFontFamily(string $value, string $fallback = 'Arial, Helvetica, sans-serif'): string
+    {
+        $allowed = [];
+        foreach (self::ALLOWED_FONT_FAMILIES as $family) {
+            $allowed[strtolower($family)] = $family;
+        }
+
+        $found = [];
+        foreach ($allowed as $key => $family) {
+            if (preg_match('/(?<![\w-])'.preg_quote($key, '/').'(?![\w-])/i', $value, $m, PREG_OFFSET_CAPTURE)) {
+                $found[$m[0][1]] = $family;
+            }
+        }
+        ksort($found);
+
+        return $found !== [] ? implode(', ', array_values(array_unique($found))) : $fallback;
+    }
 }

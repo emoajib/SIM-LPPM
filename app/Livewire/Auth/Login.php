@@ -12,6 +12,7 @@ use App\Services\Security\MathCaptchaService;
 use Illuminate\Auth\Events\Lockout;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Session;
 use Illuminate\Support\Str;
@@ -131,7 +132,11 @@ class Login extends Component
             }
         }
 
-        if (! Auth::attempt($credentials, $this->remember)) {
+        // BC-21: validate credentials WITHOUT authenticating the session.
+        // The guard is only logged in after any two-factor challenge passes.
+        $user = User::where('email', $credentials['email'])->first();
+
+        if (! $user || ! Hash::check($this->password, $user->password)) {
             $this->refreshCaptcha();
             RateLimiter::hit($this->throttleKey());
             $attemptsLeft = max(0, 5 - RateLimiter::attempts($this->throttleKey()));
@@ -141,9 +146,8 @@ class Login extends Component
             ]);
         }
 
-        $user = Auth::user();
-
         if (Features::canManageTwoFactorAuthentication() && $user->hasEnabledTwoFactorAuthentication()) {
+            Auth::logout();
             Session::put([
                 'login.id' => $user->getKey(),
                 'login.remember' => $this->remember,
@@ -154,12 +158,26 @@ class Login extends Component
             return;
         }
 
+        Auth::login($user, $this->remember);
+
         RateLimiter::clear($this->throttleKey());
         Session::regenerate();
 
         $firstRole = $user->getRoleNames()->first();
         if ($firstRole) {
             session(['active_role' => $firstRole]);
+        }
+
+        // Privileged accounts must enroll in two-factor authentication.
+        $privilegedRoles = ['superadmin', 'admin lppm', 'admin lppm saintek', 'admin lppm dekabita', 'kepala lppm', 'rektor'];
+        if (Features::canManageTwoFactorAuthentication()
+            && $user->activeHasAnyRole($privilegedRoles)
+            && ! $user->hasEnabledTwoFactorAuthentication()) {
+            session()->flash('warning', 'Aktifkan autentikasi dua faktor untuk akun istimewa ini sebelum melanjutkan.');
+
+            $this->redirect(route('two-factor.show'), navigate: true);
+
+            return;
         }
 
         $this->redirectIntended(default: route('dashboard', absolute: false), navigate: true);
