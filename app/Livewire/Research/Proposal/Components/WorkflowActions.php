@@ -6,6 +6,7 @@ use App\Enums\ProposalStatus;
 use App\Livewire\Traits\WithApproval;
 use App\Livewire\Traits\WithTeamManagement;
 use App\Models\Proposal;
+use App\Models\User;
 use App\Services\LecturerEligibilityService;
 use Illuminate\View\View;
 use Livewire\Attributes\Computed;
@@ -39,19 +40,20 @@ class WorkflowActions extends Component
     {
         $user = auth()->user();
 
-        // Only submitter of a draft proposal can edit
-        if ($this->proposal->status !== ProposalStatus::DRAFT
-            || $this->proposal->submitter_id !== $user->id) {
+        // Single source of truth: ProposalPolicy::update (WS5 parity).
+        if (! $user->can('update', $this->proposal)) {
             return false;
         }
 
-        // Admin LPPM is always allowed to assist editing
-        if ($user->activeHasAnyRole(['admin lppm', 'admin lppm saintek', 'admin lppm dekabita', 'superadmin'])) {
-            return true;
+        // The submission schedule window only restricts the submitter
+        // editing their own draft; Admin LPPM assistance is not blocked.
+        if ($this->proposal->submitter_id === $user->id
+            && ! $user->activeHasAnyRole(User::adminLppmRoles())
+            && $this->proposal->status === ProposalStatus::DRAFT) {
+            return app(LecturerEligibilityService::class)->getScheduleStatus()['research_open'] ?? true;
         }
 
-        // Dosen: enforce submission schedule window
-        return app(LecturerEligibilityService::class)->getScheduleStatus()['research_open'] ?? true;
+        return true;
     }
 
     #[Computed]

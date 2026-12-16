@@ -25,7 +25,7 @@ class RoleSeeder extends Seeder
 
         $roles = [
             'superadmin',
-            'admin lppm',
+            'admin lppm', 'admin lppm saintek', 'admin lppm dekabita',
             'kepala lppm',
             'dekan',
             'kaprodi',
@@ -43,33 +43,33 @@ class RoleSeeder extends Seeder
 
         // Consolidated Mapping from Migrations
         $mappings = [
-            'module_penelitian' => ['dosen', 'kepala lppm', 'admin lppm', 'rektor', 'dekan', 'kaprodi', 'reviewer'],
-            'module_pengabdian' => ['dosen', 'kepala lppm', 'admin lppm', 'rektor', 'dekan', 'kaprodi', 'reviewer'],
+            'module_penelitian' => ['dosen', 'kepala lppm', 'admin lppm', 'admin lppm saintek', 'admin lppm dekabita', 'rektor', 'dekan', 'kaprodi', 'reviewer'],
+            'module_pengabdian' => ['dosen', 'kepala lppm', 'admin lppm', 'admin lppm saintek', 'admin lppm dekabita', 'rektor', 'dekan', 'kaprodi', 'reviewer'],
             'module_rekognisi' => ['dosen'],
             'module_persetujuan_dekan' => ['dekan'],
             'module_persetujuan_kaprodi' => ['kaprodi'],
             'module_persetujuan_awal' => ['kepala lppm'],
             'module_persetujuan_akhir' => ['kepala lppm'],
-            'module_reviewer_management' => ['admin lppm'],
-            'module_monev' => ['admin lppm'],
-            'module_review' => ['reviewer', 'admin lppm'],
-            'module_laporan' => ['admin lppm', 'rektor', 'kepala lppm', 'dekan'],
-            'module_iku' => ['admin lppm', 'rektor', 'kepala lppm', 'dekan'],
-            'module_kelola_pengguna' => ['admin lppm'],
-            'module_arsip_data' => ['admin lppm'],
-            'module_export_sinta' => ['admin lppm'],
-            'module_pengaturan' => ['admin lppm'],
-            'module_manual_book' => ['admin lppm', 'superadmin'],
+            'module_reviewer_management' => ['admin lppm', 'admin lppm saintek', 'admin lppm dekabita'],
+            'module_monev' => ['admin lppm', 'admin lppm saintek', 'admin lppm dekabita'],
+            'module_review' => ['reviewer', 'admin lppm', 'admin lppm saintek', 'admin lppm dekabita'],
+            'module_laporan' => ['admin lppm', 'admin lppm saintek', 'admin lppm dekabita', 'rektor', 'kepala lppm', 'dekan'],
+            'module_iku' => ['admin lppm', 'admin lppm saintek', 'admin lppm dekabita', 'rektor', 'kepala lppm', 'dekan'],
+            'module_kelola_pengguna' => ['admin lppm', 'admin lppm saintek', 'admin lppm dekabita'],
+            'module_arsip_data' => ['admin lppm', 'admin lppm saintek', 'admin lppm dekabita'],
+            'module_export_sinta' => ['admin lppm', 'admin lppm saintek', 'admin lppm dekabita'],
+            'module_pengaturan' => ['admin lppm', 'admin lppm saintek', 'admin lppm dekabita'],
+            'module_manual_book' => ['admin lppm', 'admin lppm saintek', 'admin lppm dekabita', 'superadmin'],
 
             // === Fine-grained RBAC permissions untuk laporan akhir ===
             // Pejabat (Dekan, Kaprodi, Kepala LPPM, Rektor) BOLEH approve laporan sendiri
             // karena approval adalah wewenang jabatan, bukan personal.
             // Yang dilarang: Reviewer mereview laporan miliknya sendiri (conflict of interest).
-            'approve laporan akhir' => ['admin lppm', 'dekan', 'kaprodi', 'kepala lppm', 'rektor', 'superadmin'],
-            'review laporan' => ['admin lppm', 'reviewer', 'superadmin'],
-            'submit laporan akhir' => ['admin lppm', 'dekan', 'dosen', 'kaprodi', 'kepala lppm', 'rektor', 'superadmin'],
-            'upload dokumen luaran' => ['admin lppm', 'dekan', 'dosen', 'kaprodi', 'kepala lppm', 'rektor', 'superadmin'],
-            'verify luaran' => ['admin lppm', 'superadmin'],
+            'approve laporan akhir' => ['admin lppm', 'admin lppm saintek', 'admin lppm dekabita', 'dekan', 'kaprodi', 'kepala lppm', 'rektor', 'superadmin'],
+            'review laporan' => ['admin lppm', 'admin lppm saintek', 'admin lppm dekabita', 'reviewer', 'superadmin'],
+            'submit laporan akhir' => ['admin lppm', 'admin lppm saintek', 'admin lppm dekabita', 'dekan', 'dosen', 'kaprodi', 'kepala lppm', 'rektor', 'superadmin'],
+            'upload dokumen luaran' => ['admin lppm', 'admin lppm saintek', 'admin lppm dekabita', 'dekan', 'dosen', 'kaprodi', 'kepala lppm', 'rektor', 'superadmin'],
+            'verify luaran' => ['admin lppm', 'admin lppm saintek', 'admin lppm dekabita', 'superadmin'],
         ];
 
         foreach ($mappings as $permissionName => $roleNames) {

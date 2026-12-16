@@ -221,6 +221,9 @@ Route::middleware(['auth'])->group(function () {
         Route::post('api/v1/proposals/{id}/decide', [ModernProposalController::class, 'decide'])
             ->middleware('throttle:30,1')
             ->name('proposal.decide.v1');
+        Route::post('api/v1/proposals/{id}/correct-academic-period', [ModernProposalController::class, 'correctAcademicPeriod'])
+            ->middleware('throttle:30,1')
+            ->name('proposal.correct-period.v1');
 
         // Output verification (Verifikasi Luaran) API for Modern Theme
         Route::get('api/v1/verifikasi-luaran', [VerifikasiLuaranController::class, 'index'])
@@ -404,6 +407,9 @@ Route::middleware(['auth'])->group(function () {
         Route::post('api/v1/proposals/{id}/decide', [ModernProposalController::class, 'decide'])
             ->middleware('throttle:30,1')
             ->name('community.proposal.decide.v1');
+        Route::post('api/v1/proposals/{id}/correct-academic-period', [ModernProposalController::class, 'correctAcademicPeriod'])
+            ->middleware('throttle:30,1')
+            ->name('community.proposal.correct-period.v1');
 
         // Modern theme (React) daily-note API (community-service)
         Route::get('api/v1/daily-notes', [DailyNoteController::class, 'index'])

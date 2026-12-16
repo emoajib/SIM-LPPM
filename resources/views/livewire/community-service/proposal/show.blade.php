@@ -65,6 +65,12 @@
         <x-tabler.alert />
     </div>
 
+    @can('correctAcademicPeriod', $proposal)
+        <div class="col-md-12 mb-3">
+            <livewire:admin.correct-academic-period :proposal="$proposal" />
+        </div>
+    @endcan
+
     {{-- Vetted by SOSIOMEN - Manual Review Required by Senior Engineer/Manager --}}
     @if(auth()->user()->activeHasAnyRole(['admin lppm', 'admin lppm saintek', 'admin lppm dekabita', 'kepala lppm', 'superadmin']))
         <div class="col-md-12 mb-3">

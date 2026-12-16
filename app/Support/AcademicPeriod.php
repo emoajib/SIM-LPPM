@@ -47,6 +47,30 @@ final class AcademicPeriod
     }
 
     /**
+     * Stored `start_year` for a UI period: the calendar year the semester
+     * starts in. Genap of TA y/(y+1) starts in y+1; ganjil (and legacy
+     * null semester) starts in y.
+     */
+    public static function startYearFor(?string $label, ?string $semester): ?int
+    {
+        $start = self::startYear($label);
+
+        if ($start === null) {
+            return null;
+        }
+
+        return $semester === self::GENAP ? $start + 1 : $start;
+    }
+
+    /**
+     * Academic year start for a stored semester-start calendar year.
+     */
+    public static function academicStartYear(int $semesterStartYear, ?string $semester): int
+    {
+        return $semester === self::GENAP ? $semesterStartYear - 1 : $semesterStartYear;
+    }
+
+    /**
      * @return array<int, int>
      */
     public static function startYears(?string $label): array

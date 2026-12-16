@@ -26,7 +26,7 @@ class ProposalPolicy
     public function view(User $user, Proposal $proposal): bool
     {
         // 1. Admin LPPM, Kepala LPPM, Rektor, and Superadmin can view all
-        if ($user->activeHasAnyRole(['admin lppm', 'kepala lppm', 'rektor', 'superadmin'])) {
+        if ($user->activeHasAnyRole([...User::adminLppmRoles(), 'kepala lppm', 'rektor'])) {
             return true;
         }
 
@@ -78,7 +78,7 @@ class ProposalPolicy
      */
     public function viewDailyNote(User $user, Proposal $proposal): bool
     {
-        if ($user->activeHasAnyRole(['admin lppm', 'kepala lppm', 'rektor', 'superadmin'])) {
+        if ($user->activeHasAnyRole([...User::adminLppmRoles(), 'kepala lppm', 'rektor'])) {
             return true;
         }
 
@@ -126,7 +126,7 @@ class ProposalPolicy
         // Only submitter can update, and only in certain statuses
         if ($proposal->submitter_id !== $user->id) {
             // Admin LPPM can assist in editing draft/revision
-            if ($user->activeHasAnyRole(['admin lppm', 'superadmin'])) {
+            if ($user->activeHasAnyRole(User::adminLppmRoles())) {
                 return in_array($proposal->status, [
                     ProposalStatus::DRAFT,
                     ProposalStatus::REVISION_NEEDED,
@@ -142,6 +142,31 @@ class ProposalPolicy
             ProposalStatus::REVISION_NEEDED,
             ProposalStatus::NEED_ASSIGNMENT,
         ]);
+    }
+
+    /**
+     * Correct only the academic period (TA + semester) of a proposal.
+     *
+     * Decision D3: Admin LPPM roles may correct submitted/under-review/
+     * approved proposals too (with reason + audit + notification handled
+     * by the action). Completed proposals go through Manajemen Arsip.
+     */
+    public function correctAcademicPeriod(User $user, Proposal $proposal): bool
+    {
+        if (! $user->activeHasAnyRole(User::adminLppmRoles())) {
+            return false;
+        }
+
+        return $proposal->status !== ProposalStatus::COMPLETED;
+    }
+
+    /**
+     * Clear the "needs budget adjustment" flag after a correction that
+     * breached the new period's budget cap (decision D5).
+     */
+    public function clearBudgetAdjustment(User $user, Proposal $proposal): bool
+    {
+        return $user->activeHasAnyRole(User::adminLppmRoles());
     }
 
     /**

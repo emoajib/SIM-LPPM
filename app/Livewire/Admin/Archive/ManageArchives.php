@@ -46,8 +46,14 @@ class ManageArchives extends Component
 
     public $showEditModal = false;
 
+    private function ensureArchivePermission(): void
+    {
+        abort_unless(auth()->user()?->can('module_arsip_data'), 403);
+    }
+
     public function mount(): void
     {
+        $this->ensureArchivePermission();
         $this->availableYears = AcademicPeriod::optionsFromPeriods(
             Proposal::withArchived()->distinct()->whereNotNull('start_year')->get(['start_year', 'semester'])
         );
@@ -86,6 +92,8 @@ class ManageArchives extends Component
 
     public function import()
     {
+        $this->ensureArchivePermission();
+
         $this->validate([
             'importFile' => 'required|mimes:xlsx,xls,csv|max:10240',
         ]);
@@ -113,6 +121,8 @@ class ManageArchives extends Component
 
     public function edit(string $id)
     {
+        $this->ensureArchivePermission();
+
         // Zero Trust: verifikasi proposal ada & statusnya COMPLETED
         $p = Proposal::where('status', ProposalStatus::COMPLETED)->findOrFail($id);
         $this->editId = $p->id;
@@ -128,6 +138,8 @@ class ManageArchives extends Component
 
     public function update(): void
     {
+        $this->ensureArchivePermission();
+
         $this->validate([
             'editTitle' => 'required|string|max:255',
             'editTahunAkademik' => ['required', 'string', 'regex:/^\d{4}\/\d{4}$/'],
@@ -147,7 +159,7 @@ class ManageArchives extends Component
 
         $p->update([
             'title' => $this->editTitle,
-            'start_year' => $this->editSemester === AcademicPeriod::GENAP ? $startYear + 1 : $startYear,
+            'start_year' => AcademicPeriod::startYearFor($this->editTahunAkademik, $this->editSemester),
             'semester' => $this->editSemester,
             'summary' => $this->editSummary,
             'sbk_value' => $this->editDana,
@@ -159,6 +171,8 @@ class ManageArchives extends Component
 
     public function delete(string $id): void
     {
+        $this->ensureArchivePermission();
+
         // Zero Trust: hanya hapus proposal berstatus COMPLETED (cegah hapus proposal aktif)
         $proposal = Proposal::where('status', ProposalStatus::COMPLETED)->findOrFail($id);
         $proposal->delete();

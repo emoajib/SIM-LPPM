@@ -80,7 +80,7 @@
     ]
   },
   "resources/css/modern.css": {
-    "file": "assets/modern-Cfl7B8m-.css",
+    "file": "assets/modern-ODSoSQm0.css",
     "src": "resources/css/modern.css",
     "isEntry": true,
     "names": [
@@ -98,7 +98,7 @@
     ]
   },
   "resources/js/modern.jsx": {
-    "file": "assets/modern-6eU0wTzT.js",
+    "file": "assets/modern-CZnlH4Nt.js",
     "name": "modern",
     "src": "resources/js/modern.jsx",
     "isEntry": true,
@@ -106,7 +106,7 @@
       "__commonjsHelpers-CqkleIqs.js"
     ],
     "css": [
-      "assets/modern-Cfl7B8m-.css"
+      "assets/modern-ODSoSQm0.css"
     ]
   },
   "resources/js/theme-config.js": {

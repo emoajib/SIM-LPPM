@@ -71,7 +71,12 @@ class MonevIndex extends Component
     public function mount()
     {
         $user = Auth::user();
-        if (! $user instanceof User || ! $user->hasRole('admin lppm')) {
+
+        if ($user instanceof User && ! session('active_role') && $user->getRoleNames()->isNotEmpty()) {
+            session(['active_role' => $user->getRoleNames()->first()]);
+        }
+
+        if (! $user instanceof User || ! $user->activeHasAnyRole(User::adminLppmRoles())) {
             abort(403);
         }
 

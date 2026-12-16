@@ -6,6 +6,7 @@ use App\Livewire\Concerns\HasToast;
 use App\Models\FacultyRoadmap;
 use App\Models\StudyProgram;
 use App\Models\StudyProgramRoadmap;
+use App\Models\User;
 use Illuminate\Contracts\View\View;
 use Livewire\Attributes\Validate;
 use Livewire\Component;
@@ -87,7 +88,7 @@ class StudyProgramRoadmapManager extends Component
             'roadmaps' => $query->paginate(10),
             'studyPrograms' => $studyProgramsQuery->get(),
             'facultyRoadmaps' => $facultyRoadmapsQuery->get(),
-            'canMutate' => ! $user->hasRole('dekan') || $user->hasRole('superadmin') || $user->hasRole('admin lppm'), // Dekan is read-only unless they have other roles
+            'canMutate' => ! $user->activeHasRole('dekan') || $user->activeHasAnyRole(User::adminLppmRoles()) || $user->activeHasRole('kaprodi'), // Dekan is read-only in the dekan active role
         ]);
     }
 
@@ -232,7 +233,7 @@ class StudyProgramRoadmapManager extends Component
     {
         $user = auth()->user();
         // Dekan can only view, unless they are also admin
-        if ($user->hasRole('dekan') && ! $user->hasRole('superadmin') && ! $user->hasRole('admin lppm') && ! $user->hasRole('kaprodi')) {
+        if ($user->activeHasRole('dekan') && ! $user->activeHasAnyRole(User::adminLppmRoles()) && ! $user->activeHasRole('kaprodi')) {
             abort(403, 'Dekan hanya memiliki akses baca pada Peta Jalan Prodi.');
         }
     }

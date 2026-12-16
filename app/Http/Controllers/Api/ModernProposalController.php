@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Actions\Proposal\CorrectAcademicPeriod;
 use App\Enums\ProposalStatus;
 use App\Enums\ReportStatus;
 use App\Livewire\Actions\ApproveProposalAction;
@@ -18,11 +19,13 @@ use App\Services\EligibilityService;
 use App\Services\LecturerEligibilityService;
 use App\Support\AcademicPeriod;
 use Carbon\Carbon;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\ValidationException;
 
 class ModernProposalController
 {
@@ -362,6 +365,9 @@ class ModernProposalController
             'duration_in_years' => $proposal->duration_in_years,
             'start_year' => $proposal->start_year,
             'semester' => $proposal->semester,
+            'academic_year' => $proposal->academic_year,
+            'needs_budget_adjustment' => (bool) $proposal->needs_budget_adjustment,
+            'budget_adjustment_reason' => $proposal->budget_adjustment_reason,
             'summary' => $proposal->summary,
             'asta_cita' => $proposal->asta_cita,
             'contract_number' => $proposal->contract_number,
@@ -369,7 +375,8 @@ class ModernProposalController
             'created_at' => $proposal->created_at?->format('d M Y'),
             'updated_at' => $proposal->updated_at?->format('d M Y'),
             'detailable_type' => $proposal->detailable_type,
-            'can_edit' => $proposal->submitter_id === $user->id && in_array($proposal->status->value, ['draft', 'revision_needed', 'need_assignment']),
+            'can_edit' => $user->can('update', $proposal),
+            'can_correct_academic_period' => $user->can('correctAcademicPeriod', $proposal),
             'can_delete' => $proposal->status->value === 'draft' && $proposal->submitter_id === $user->id,
             'budget_items' => $proposal->budgetItems->map(fn ($bi) => [
                 'id' => $bi->id,
@@ -420,6 +427,47 @@ class ModernProposalController
             'edit_url' => $isResearch ? route('research.proposal.edit', $proposal) : route('community-service.proposal.edit', $proposal),
             'preview_pdf_url' => route('proposals.preview-pdf', $proposal),
             'export_pdf_url' => route('proposals.export-pdf', $proposal),
+        ]);
+    }
+
+    public function correctAcademicPeriod(Request $request, string $id): JsonResponse
+    {
+        $validated = $request->validate([
+            'academic_year' => ['required', 'string', 'regex:/^\d{4}\/\d{4}$/'],
+            'semester' => ['required', 'string', 'in:ganjil,genap'],
+            'reason' => ['required', 'string', 'min:10', 'max:1000'],
+            'budget_reason' => ['nullable', 'string', 'max:1000'],
+        ]);
+
+        $proposal = Proposal::find($id);
+        if (! $proposal) {
+            return response()->json(['message' => 'Proposal tidak ditemukan'], 404);
+        }
+
+        try {
+            $updated = app(CorrectAcademicPeriod::class)(
+                $request->user(),
+                $proposal,
+                $validated['academic_year'],
+                $validated['semester'],
+                $validated['reason'],
+                $validated['budget_reason'] ?? null,
+            );
+        } catch (AuthorizationException $e) {
+            return response()->json(['message' => $e->getMessage()], 403);
+        } catch (ValidationException $e) {
+            return response()->json([
+                'message' => 'Validasi gagal',
+                'errors' => $e->errors(),
+            ], 422);
+        }
+
+        return response()->json([
+            'message' => 'Periode akademik berhasil dikoreksi.',
+            'academic_year' => $updated->academic_year,
+            'semester' => $updated->semester,
+            'start_year' => $updated->start_year,
+            'needs_budget_adjustment' => (bool) $updated->needs_budget_adjustment,
         ]);
     }
 

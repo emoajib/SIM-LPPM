@@ -16,6 +16,9 @@ export default function ProposalShowIndex() {
     const [proposal, setProposal] = useState(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
+    const [showCorrect, setShowCorrect] = useState(false);
+    const [correctForm, setCorrectForm] = useState({ academic_year: "", semester: "ganjil", reason: "", budget_reason: "" });
+    const [correctError, setCorrectError] = useState("");
 
     const userRoles = window.__USER_ROLES__ || [];
     const isVerifier = userRoles.some((r) => ["admin lppm", "kepala lppm", "rektor", "dosen"].includes(r));
@@ -178,6 +181,11 @@ export default function ProposalShowIndex() {
                             <span className={`inline-block px-2.5 py-0.5 rounded-full text-xs font-bold border ${statusColor(proposal.status)}`}>
                                 {proposal.status_label}
                             </span>
+                            {proposal.needs_budget_adjustment && (
+                                <span className="inline-block px-2.5 py-0.5 rounded-full text-xs font-bold border bg-amber-100 text-amber-800">
+                                    Perlu Penyesuaian Anggaran
+                                </span>
+                            )}
                             <span className="text-xs text-slate-500 dark:text-slate-400">{proposal.created_at}</span>
                         </div>
                     </div>
@@ -186,6 +194,24 @@ export default function ProposalShowIndex() {
                             <a href={proposal.edit_url} className="inline-flex items-center gap-1 px-3 py-2 rounded-lg text-sm font-bold text-white bg-[var(--color-primary)] hover:bg-[var(--color-primary-light)] transition">
                                 ✏️ Edit
                             </a>
+                        )}
+                        {proposal.can_correct_academic_period && (
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    setCorrectForm({
+                                        academic_year: proposal.academic_year || "",
+                                        semester: proposal.semester || "ganjil",
+                                        reason: "",
+                                        budget_reason: "",
+                                    });
+                                    setCorrectError("");
+                                    setShowCorrect(true);
+                                }}
+                                className="inline-flex items-center gap-1 px-3 py-2 rounded-lg text-sm font-bold text-white bg-sky-600 hover:bg-sky-700 transition"
+                            >
+                                📅 Koreksi Tahun Akademik
+                            </button>
                         )}
                         <a href={proposal.preview_pdf_url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 px-3 py-2 rounded-lg text-sm font-bold text-[var(--color-primary)] dark:text-cyan-400 border border-[var(--color-primary)]/30 hover:bg-slate-100 dark:hover:bg-slate-700/60 transition">
                             👁️ Preview PDF
@@ -319,6 +345,91 @@ export default function ProposalShowIndex() {
                     </div>
                 )}
             </ModernPageCard>
+
+            <Modal open={showCorrect} onClose={() => setShowCorrect(false)} title="Koreksi Periode Akademik">
+                <div className="space-y-3 text-sm">
+                    <p className="text-slate-500 dark:text-slate-400">
+                        Periode saat ini: <strong>{proposal.academic_year} — {(proposal.semester || "ganjil")}</strong>
+                    </p>
+                    <div>
+                        <label className="block font-semibold mb-1" htmlFor="correct-academic-year">Tahun Akademik</label>
+                        <select
+                            id="correct-academic-year"
+                            className="w-full border rounded-lg px-3 py-2 bg-white dark:bg-slate-800"
+                            value={correctForm.academic_year}
+                            onChange={(e) => setCorrectForm({ ...correctForm, academic_year: e.target.value })}
+                        >
+                            {Array.from({ length: 9 }, (_, i) => {
+                                const y = new Date().getFullYear() - 4 + i;
+                                return <option key={y} value={`${y}/${y + 1}`}>{y}/{y + 1}</option>;
+                            })}
+                        </select>
+                    </div>
+                    <div>
+                        <span className="block font-semibold mb-1">Semester</span>
+                        <div className="flex gap-4">
+                            {["ganjil", "genap"].map((s) => (
+                                <label key={s} className="flex items-center gap-1">
+                                    <input
+                                        type="radio"
+                                        name="correct-semester"
+                                        checked={correctForm.semester === s}
+                                        onChange={() => setCorrectForm({ ...correctForm, semester: s })}
+                                    />
+                                    {s === "ganjil" ? "Ganjil" : "Genap"}
+                                </label>
+                            ))}
+                        </div>
+                    </div>
+                    <div>
+                        <label className="block font-semibold mb-1" htmlFor="correct-reason">Alasan koreksi</label>
+                        <textarea
+                            id="correct-reason"
+                            rows="3"
+                            className="w-full border rounded-lg px-3 py-2 bg-white dark:bg-slate-800"
+                            value={correctForm.reason}
+                            onChange={(e) => setCorrectForm({ ...correctForm, reason: e.target.value })}
+                        />
+                    </div>
+                    <div>
+                        <label className="block font-semibold mb-1" htmlFor="correct-budget-reason">Alasan khusus anggaran (bila melanggar pagu periode baru)</label>
+                        <textarea
+                            id="correct-budget-reason"
+                            rows="2"
+                            className="w-full border rounded-lg px-3 py-2 bg-white dark:bg-slate-800"
+                            value={correctForm.budget_reason}
+                            onChange={(e) => setCorrectForm({ ...correctForm, budget_reason: e.target.value })}
+                        />
+                    </div>
+                    {correctError && <div className="text-rose-600 font-medium">{correctError}</div>}
+                    <div className="flex justify-end gap-2 pt-2">
+                        <button type="button" className="px-3 py-2 rounded-lg border font-semibold" onClick={() => setShowCorrect(false)}>Batal</button>
+                        <button
+                            type="button"
+                            className="px-3 py-2 rounded-lg text-sm font-bold text-white bg-sky-600 hover:bg-sky-700 transition"
+                            onClick={async () => {
+                                setCorrectError("");
+                                try {
+                                    const res = await fetch(`${apiBase}/api/v1/proposals/${proposal.id}/correct-academic-period`, {
+                                        method: "POST",
+                                        credentials: "same-origin",
+                                        headers: { "Content-Type": "application/json", "X-CSRF-TOKEN": document.querySelector('meta[name="csrf-token"]')?.content || "" },
+                                        body: JSON.stringify(correctForm),
+                                    });
+                                    const json = await res.json();
+                                    if (!res.ok) {
+                                        const msgs = json.errors ? Object.values(json.errors).flat() : [json.message || "Gagal menyimpan"];
+                                        throw new Error(msgs.join(" "));
+                                    }
+                                    window.location.reload();
+                                } catch (e) { setCorrectError(e.message); }
+                            }}
+                        >
+                            Simpan Koreksi
+                        </button>
+                    </div>
+                </div>
+            </Modal>
         </div>
     );
 }

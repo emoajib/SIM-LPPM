@@ -20,6 +20,7 @@ use App\Models\TktLevel;
 use App\Models\User;
 use App\Services\BudgetValidationService;
 use App\Services\NotificationService;
+use App\Support\AcademicPeriod;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -385,7 +386,7 @@ class ProposalForm extends Form
     {
         $this->semester = in_array($semester, ['ganjil', 'genap'], true) ? $semester : 'ganjil';
         $this->academic_year = sprintf('%d/%d', $academicStartYear, $academicStartYear + 1);
-        $this->start_year = (string) ($this->semester === 'genap' ? $academicStartYear + 1 : $academicStartYear);
+        $this->start_year = (string) AcademicPeriod::startYearFor($this->academic_year, $this->semester);
     }
 
     public function updatedAcademicYear(): void
@@ -420,12 +421,12 @@ class ProposalForm extends Form
             return;
         }
 
-        $this->start_year = (string) ($this->semester === 'genap' ? $academicStart + 1 : $academicStart);
+        $this->start_year = (string) AcademicPeriod::startYearFor($this->academic_year, $this->semester);
     }
 
     private function buildAcademicYearLabel(int $semesterStartYear, string $semester): string
     {
-        $academicStart = $semester === 'genap' ? $semesterStartYear - 1 : $semesterStartYear;
+        $academicStart = AcademicPeriod::academicStartYear($semesterStartYear, $semester);
 
         return sprintf('%d/%d', $academicStart, $academicStart + 1);
     }

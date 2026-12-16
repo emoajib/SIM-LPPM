@@ -150,7 +150,7 @@ abstract class ProposalCreate extends Component
     {
         $user = Auth::user();
 
-        if ($user instanceof User && $user->hasRole(['admin lppm'])) {
+        if ($user instanceof User && $user->activeHasAnyRole(User::adminLppmRoles())) {
             return true;
         }
 

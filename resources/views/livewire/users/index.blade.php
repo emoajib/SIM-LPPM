@@ -30,7 +30,7 @@
             </svg>
             {{ __('Tambah Pengguna') }}
         </a>
-        @if(auth()->user()->hasAnyRole(['superadmin', 'admin lppm']))
+        @if(auth()->user()->activeHasAnyRole(['superadmin', 'admin lppm', 'admin lppm saintek', 'admin lppm dekabita']))
             <button class="btn btn-danger d-flex align-items-center gap-2" data-bs-toggle="modal" data-bs-target="#reset-password-modal">
                 <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-tabler icon-tabler-key" width="24" height="24"
                     viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round"
@@ -389,7 +389,7 @@
                                             {{ __('Ubah Data') }}
                                         </a>
 
-                                        @if(auth()->user()->hasAnyRole(['superadmin', 'admin lppm']))
+                                        @if(auth()->user()->activeHasAnyRole(['superadmin', 'admin lppm', 'admin lppm saintek', 'admin lppm dekabita']))
                                             <div class="dropdown-divider"></div>
                                             <button class="dropdown-item" type="button"
                                                 wire:click.prevent="resetUserPassword('{{ $user->
@@ -451,7 +451,7 @@ id }}')"
     </div>
 
     {{-- Reset Password Modal --}}
-    @if(auth()->user()->hasAnyRole(['superadmin', 'admin lppm']))
+    @if(auth()->user()->activeHasAnyRole(['superadmin', 'admin lppm', 'admin lppm saintek', 'admin lppm dekabita']))
         @teleport('body')
         <div class="modal modal-blur fade" id="reset-password-modal" tabindex="-1" role="dialog" aria-hidden="true"
             wire:ignore.self>
@@ -531,7 +531,7 @@ Reset Password</span>
     @endif
 
     {{-- Delete User Modal --}}
-    @if(auth()->user()->hasAnyRole(['superadmin', 'admin lppm']))
+    @if(auth()->user()->activeHasAnyRole(['superadmin', 'admin lppm', 'admin lppm saintek', 'admin lppm dekabita']))
         @teleport('body')
         <div class="modal modal-blur fade" id="delete-user-modal" tabindex="-1" role="dialog" aria-hidden="true"
             wire:ignore.self>

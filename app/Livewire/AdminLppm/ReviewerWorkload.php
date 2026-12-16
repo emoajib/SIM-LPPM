@@ -21,7 +21,11 @@ class ReviewerWorkload extends Component
 
     public function mount()
     {
-        if (! Auth::user()->hasRole('admin lppm')) {
+        if (Auth::user() && ! session('active_role') && Auth::user()->getRoleNames()->isNotEmpty()) {
+            session(['active_role' => Auth::user()->getRoleNames()->first()]);
+        }
+
+        if (! Auth::user()?->activeHasAnyRole(User::adminLppmRoles())) {
             abort(403);
         }
 
