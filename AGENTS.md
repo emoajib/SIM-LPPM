@@ -320,6 +320,15 @@ Template PR: `.github/pull_request_template.md`.
 - Penjaga: `tests/Feature/Regression/BC15Test.php`, `DashboardProposalTableTest::test_load_more_adds_more_proposal_rows_and_keeps_sequential_numbers`.
 - Registry: `docs/regressions/BC-15-*.md`, `docs/regressions/README.md` (BC-14 & BC-15).
 
+### Selesai 2026-12-16 (BC-22 rekomendasi reviewer = wajib revisi + Rekap Rektor)
+- BC-22 — rekomendasi `rejected` reviewer dulu memveto usulan menjadi `Proposal.status = REJECTED` (terminal), padahal aturan kampus: usulan tetap dapat didanai setelah dosen memperbaiki sesuai masukan reviewer dan disetujui Kepala LPPM. Kini `CompleteReviewAction::calculateFinalStatus()` memetakan semua-`approved` → `APPROVED`, selain itu → `REVISION_NEEDED`, dan menulis `ProposalStatusLog` berisi ringkasan rekomendasi + rujukan aturan.
+- Feature flag `reviewer_reject_as_revision` (default ON) tersedia di Pengaturan › Feature Flags dan API modern sebagai jalur rollback; bila OFF, perilaku lama (veto final) kembali. Jumlah reviewer tetap `reviewer_count_required` (rumus berlaku untuk 1–3 reviewer).
+- Label UI: "Tidak layak dalam bentuk saat ini — wajib perbaikan" (form reviewer penelitian & pengabdian, badge warning), "Ditolak (wajib revisi)" (riwayat review, `ReviewLog`), `recommendation_label` di API modern. Halaman revisi dosen menjelaskan langkah: pahami catatan → cek jendela revisi → PDF baru + RAB → kirim eksplisit → keputusan Kepala LPPM.
+- K3 pemulihan historis satu-per-satu (bukan migrasi massal): `ProposalPolicy::reopenRejectedToRevision()` + `CorrectAcademicPeriod::reopenToRevision()` (alasan ≥10 karakter, `lockForUpdate`, audit log, notifikasi `ProposalReopenedForRevision`), UI `Admin\RejectedReviewRecovery` di route `admin-lppm.rejected-recovery`. Usulan yang ditolak final oleh pejabat (Kepala LPPM/Dekan) tetap tidak dapat dipulihkan.
+- K2 Rekap Rektor (baca-saja, tanpa kewenangan persetujuan baru): `RektorRecapExport` (query bersama layar + ekspor), `RektorRecapSummary` (pipeline, pemulihan, anggaran), `Livewire\Reports\RektorRecap` (10 filter tersinkron URL, kartu pipeline, irisan "pernah ditolak reviewer → didanai"), PDF/Excel, entri menu Laporan + tautan dashboard admin/Kepala LPPM/exec.
+- Penjaga: `tests/Feature/Regression/BC22Test.php`, `tests/Feature/RejectedReviewRecoveryTest.php`, `tests/Feature/RektorRecapTest.php`; registry `docs/regressions/BC-22-*.md`; sosialisasi `docs/plans/bc22-sosialisasi-reviewer-dosen.md`.
+- Commit `6efd89a9`; CI (Test & Code Quality, MySQL, PostgreSQL, Security Audit) hijau; suite 974 passed, 6 skipped.
+
 ### In Progress
 - *(none)*
 
