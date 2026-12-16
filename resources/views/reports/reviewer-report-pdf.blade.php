@@ -237,12 +237,23 @@
                 @php
                     // Vetted by SOSIOMEN - Manual Review Required by Senior Engineer/Manager
                     $reviewersList = $proposal->reviewers;
+                    // BC-22: rekomendasi reviewer ronde terakhir (rejected != penolakan final)
+                    $completedReviewers = $reviewersList->filter(
+                        fn ($r) => ($r->status instanceof \BackedEnum ? $r->status->value : $r->status) === 'completed'
+                    );
+                    $latestRound = $completedReviewers->max('round');
+                    $latestRecommendations = $completedReviewers->where('round', $latestRound)->pluck('recommendation')->filter();
                 @endphp
                 <tr>
                     <td class="text-center">{{ $index + 1 }}</td>
                     <td>
                         <div class="font-bold">{{ $proposal->title }}</div>
                         <div style="color: #666; margin-top: 2px; font-size: 6pt;">Dosen: {{ format_name($proposal->submitter->identity?->title_prefix, $proposal->submitter->name, $proposal->submitter->identity?->title_suffix) }} ({{ $proposal->submitter->identity->faculty->name ?? '-' }})</div>
+                        @if ($latestRecommendations->contains('rejected'))
+                            <div style="color: #b7791f; margin-top: 2px; font-size: 6pt; font-weight: bold;">Rekomendasi reviewer: Ditolak — wajib revisi (bukan penolakan final)</div>
+                        @elseif ($latestRecommendations->contains('revision_needed'))
+                            <div style="color: #666; margin-top: 2px; font-size: 6pt; font-style: italic;">Rekomendasi reviewer: Perlu revisi</div>
+                        @endif
                     </td>
                     <td class="text-center">{{ $proposal->detailable_type === 'App\Models\Research' ? 'Penelitian' : 'PKM' }}</td>
                     <td>

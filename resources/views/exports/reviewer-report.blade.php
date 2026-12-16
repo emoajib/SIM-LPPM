@@ -110,6 +110,17 @@
             @php
                 // Vetted by SOSIOMEN - Manual Review Required by Senior Engineer/Manager
                 $reviewersList = $proposal->reviewers;
+                // BC-22: rekomendasi reviewer ronde terakhir (rejected != penolakan final)
+                $completedReviewers = $reviewersList->filter(
+                    fn ($r) => ($r->status instanceof \BackedEnum ? $r->status->value : $r->status) === 'completed'
+                );
+                $latestRound = $completedReviewers->max('round');
+                $latestRecommendations = $completedReviewers->where('round', $latestRound)->pluck('recommendation')->filter();
+                $latestRecommendationLabel = $latestRecommendations->contains('rejected')
+                    ? 'Ditolak reviewer — wajib revisi'
+                    : ($latestRecommendations->contains('revision_needed')
+                        ? 'Perlu revisi (reviewer)'
+                        : ($latestRecommendations->isNotEmpty() ? 'Disetujui reviewer' : null));
             @endphp
             <tr>
                 <td style="border: 1px solid black; text-align: center;">{{ $index + 1 }}</td>
@@ -124,7 +135,7 @@
                 @endfor
                 <td style="border: 1px solid black; text-align: center; font-weight: bold; color: blue;">{{ $proposal->score ?? '-' }}</td>
                 <td style="border: 1px solid black; text-align: center;">
-                    {{ in_array($proposal->status, [\App\Enums\ProposalStatus::REVIEWED, \App\Enums\ProposalStatus::REVISION_NEEDED]) ? 'Selesai' : ($proposal->status === \App\Enums\ProposalStatus::UNDER_REVIEW ? 'Proses' : $proposal->status->label()) }}
+                    {{ in_array($proposal->status, [\App\Enums\ProposalStatus::REVIEWED, \App\Enums\ProposalStatus::REVISION_NEEDED]) ? 'Selesai' : ($proposal->status === \App\Enums\ProposalStatus::UNDER_REVIEW ? 'Proses' : $proposal->status->label()) }}@if ($latestRecommendationLabel) ({{ $latestRecommendationLabel }}) @endif
                 </td>
             </tr>
         @endforeach

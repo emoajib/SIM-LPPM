@@ -12,17 +12,17 @@
                     </div>
                 </div>
                 <div class="col-auto ms-auto d-flex gap-2">
-                    <a href="{{ route('reports.reviewer.pdf', ['period' => $yearFilter, 'semester' => $semesterFilter, 'type' => $typeFilter, 'search' => $search, 'preview' => 1]) }}" 
+                    <a href="{{ route('reports.reviewer.pdf', ['period' => $yearFilter, 'semester' => $semesterFilter, 'type' => $typeFilter, 'search' => $search, 'status' => $statusFilter, 'faculty_id' => $facultyFilter, 'study_program_id' => $studyProgramFilter, 'recommendation' => $recommendationFilter, 'preview' => 1]) }}" 
                        class="btn btn-outline-danger d-flex align-items-center gap-1 shadow-sm" target="_blank">
                         
                         <span>Tinjau PDF</span>
                     </a>
-                    <a href="{{ route('reports.reviewer.pdf', ['period' => $yearFilter, 'semester' => $semesterFilter, 'type' => $typeFilter, 'search' => $search]) }}" 
+                    <a href="{{ route('reports.reviewer.pdf', ['period' => $yearFilter, 'semester' => $semesterFilter, 'type' => $typeFilter, 'search' => $search, 'status' => $statusFilter, 'faculty_id' => $facultyFilter, 'study_program_id' => $studyProgramFilter, 'recommendation' => $recommendationFilter]) }}" 
                        class="btn btn-danger d-flex align-items-center gap-1 shadow-sm" target="_blank">
                         
                         <span>Unduh PDF</span>
                     </a>
-                    <a href="{{ route('reports.reviewer.excel', ['period' => $yearFilter, 'semester' => $semesterFilter, 'type' => $typeFilter, 'search' => $search]) }}" 
+                    <a href="{{ route('reports.reviewer.excel', ['period' => $yearFilter, 'semester' => $semesterFilter, 'type' => $typeFilter, 'search' => $search, 'status' => $statusFilter, 'faculty_id' => $facultyFilter, 'study_program_id' => $studyProgramFilter, 'recommendation' => $recommendationFilter]) }}" 
                        class="btn btn-success d-flex align-items-center gap-1 shadow-sm">
                         
                         <span>Ekspor Excel</span>
@@ -194,29 +194,53 @@
                 </ul>
 
                 <!-- Filter Controls -->
-                <div class="d-flex align-items-center gap-2 flex-grow-1 flex-md-grow-0">
+                <div class="d-flex flex-wrap align-items-center gap-2 flex-grow-1 flex-md-grow-0">
                     <div class="input-icon flex-grow-1">
                         <span class="input-icon-addon">
                             
                         </span>
                         <input type="text" class="form-control" placeholder="Cari dosen / judul..." wire:model.live.debounce.350ms="search">
                     </div>
-                    <select class="form-select w-auto" wire:model.live="typeFilter">
+                    <select class="form-select w-auto" wire:model.live="typeFilter" aria-label="Filter jenis usulan">
                         <option value="all">Semua Jenis</option>
                         <option value="research">Penelitian</option>
                         <option value="community_service">PKM</option>
                     </select>
-                    <select class="form-select w-auto" wire:model.live="yearFilter">
+                    <select class="form-select w-auto" wire:model.live="yearFilter" aria-label="Filter tahun akademik">
                         @foreach ($this->availableYears as $year)
                             <option value="{{ $year }}">Tahun: {{ $year }}</option>
                         @endforeach
                     </select>
-                    <select class="form-select w-auto" wire:model.live="semesterFilter">
+                    <select class="form-select w-auto" wire:model.live="semesterFilter" aria-label="Filter semester">
                         <option value="all">Semua Semester</option>
                         <option value="ganjil">Ganjil</option>
                         <option value="genap">Genap</option>
                     </select>
-                    @if ($search || $typeFilter !== 'all')
+                    <select class="form-select w-auto" wire:model.live="statusFilter" aria-label="Filter status usulan">
+                        <option value="all">Semua Status</option>
+                        @foreach ($this->statusOptions as $option)
+                            <option value="{{ $option['value'] }}">{{ $option['label'] }}</option>
+                        @endforeach
+                    </select>
+                    <select class="form-select w-auto" wire:model.live="facultyFilter" aria-label="Filter fakultas pengusul">
+                        <option value="all">Semua Fakultas</option>
+                        @foreach ($this->faculties as $faculty)
+                            <option value="{{ $faculty->id }}">{{ $faculty->name }}</option>
+                        @endforeach
+                    </select>
+                    <select class="form-select w-auto" wire:model.live="studyProgramFilter" aria-label="Filter program studi pengusul">
+                        <option value="all">Semua Prodi</option>
+                        @foreach ($this->studyPrograms as $program)
+                            <option value="{{ $program->id }}">{{ $program->name }}</option>
+                        @endforeach
+                    </select>
+                    <select class="form-select w-auto" wire:model.live="recommendationFilter" aria-label="Filter hasil rekomendasi reviewer" title="Hasil rekomendasi reviewer ronde terakhir">
+                        <option value="all">Semua Hasil Reviewer</option>
+                        <option value="approved">Disetujui reviewer</option>
+                        <option value="revision_needed">Perlu revisi (reviewer)</option>
+                        <option value="rejected">Ditolak reviewer (wajib revisi)</option>
+                    </select>
+                    @if ($search || $typeFilter !== 'all' || $statusFilter !== 'all' || $facultyFilter !== 'all' || $studyProgramFilter !== 'all' || $recommendationFilter !== 'all' || $semesterFilter !== 'all')
                         <button class="btn btn-ghost-danger p-2" wire:click="resetFilters" title="Reset filter"><i class="ti ti-refresh me-1" aria-hidden="true"></i>
                             
                         </button>
@@ -378,7 +402,7 @@
                                 <td class="ps-4">
                                     <div class="fw-bold text-wrap lh-base">{{ $proposal->title }}</div>
                                     <div class="small text-muted mt-1">
-                                        <span class="fw-medium text-dark">{{ $proposal->submitter->name }}</span> ({{ $proposal->submitter->identity->faculty->name ?? '-' }})
+                                        <span class="fw-medium text-dark">{{ $proposal->submitter->name }}</span> ({{ $proposal->submitter->identity->faculty->name ?? '-' }} · {{ $proposal->submitter->identity->studyProgram->name ?? '-' }})
                                     </div>
                                 </td>
                                 @for ($i = 0; $i < $requiredReviewers; $i++)
@@ -392,13 +416,30 @@
                                     {{ $proposal->score ?? '-' }}
                                 </td>
                                 <td class="text-center">
-                                    @if (in_array($proposal->status, [\App\Enums\ProposalStatus::REVIEWED, \App\Enums\ProposalStatus::REVISION_NEEDED]))
-                                        <span class="badge bg-success-lt">Selesai Direview</span>
-                                    @elseif ($proposal->status === \App\Enums\ProposalStatus::UNDER_REVIEW)
-                                        <span class="badge bg-warning-lt">Proses Review</span>
-                                    @else
-                                        <span class="badge bg-secondary-lt">{{ $proposal->status->label() }}</span>
-                                    @endif
+                                    <div class="d-flex flex-column align-items-center gap-1">
+                                        @if (in_array($proposal->status, [\App\Enums\ProposalStatus::REVIEWED, \App\Enums\ProposalStatus::REVISION_NEEDED]))
+                                            <span class="badge bg-success-lt">Selesai Direview</span>
+                                        @elseif ($proposal->status === \App\Enums\ProposalStatus::UNDER_REVIEW)
+                                            <span class="badge bg-warning-lt">Proses Review</span>
+                                        @else
+                                            <span class="badge bg-secondary-lt">{{ $proposal->status->label() }}</span>
+                                        @endif
+                                        {{-- BC-22: dimensi rekomendasi reviewer ronde terakhir — "rejected" bukan penolakan final --}}
+                                        @php
+                                            $completedReviewers = $proposal->reviewers->filter(
+                                                fn ($r) => ($r->status instanceof \BackedEnum ? $r->status->value : $r->status) === 'completed'
+                                            );
+                                            $latestRound = $completedReviewers->max('round');
+                                            $latestRecommendations = $completedReviewers->where('round', $latestRound)->pluck('recommendation')->filter();
+                                        @endphp
+                                        @if ($latestRecommendations->contains('rejected'))
+                                            <span class="badge bg-warning-lt" title="Usulan dikembalikan untuk perbaikan sesuai masukan reviewer; bukan penolakan final dan tetap dapat didanai setelah perbaikan disetujui Kepala LPPM">Ditolak reviewer — wajib revisi</span>
+                                        @elseif ($latestRecommendations->contains('revision_needed'))
+                                            <span class="badge bg-warning-lt">Perlu revisi (reviewer)</span>
+                                        @elseif ($latestRecommendations->isNotEmpty())
+                                            <span class="badge bg-success-lt">Disetujui reviewer</span>
+                                        @endif
+                                    </div>
                                 </td>
                                 <td class="text-center pe-4">
                                     <button class="btn btn-outline-primary btn-sm d-inline-flex align-items-center gap-1 shadow-sm" 
@@ -510,8 +551,13 @@
                                 </div>
                                 <div class="card-footer bg-transparent py-2 border-top">
                                     <div class="small text-muted">
-                                        <strong>Rekomendasi Reviewer:</strong> 
-                                        <span class="text-dark fw-medium">{{ $reviewer->recommendation ?? '-' }}</span>
+                                        <strong>Rekomendasi Reviewer:</strong>
+                                        <span class="badge {{ $reviewer->recommendation === 'approved' ? 'bg-success-lt' : 'bg-warning-lt' }}">{{ match ($reviewer->recommendation) {
+                                            'approved' => 'Disetujui',
+                                            'revision_needed' => 'Perlu Revisi',
+                                            'rejected' => 'Ditolak (wajib revisi)',
+                                            default => '-',
+                                        } }}</span>
                                     </div>
                                     @if ($reviewer->review_notes)
                                         <div class="small text-muted mt-1">

@@ -8,15 +8,18 @@ use App\Enums\ProposalStatus;
 use App\Livewire\Concerns\HasToast;
 use App\Livewire\Traits\WithInstitutionalApproval;
 use App\Models\CommunityService;
+use App\Models\Faculty;
 use App\Models\InstitutionalReport;
 use App\Models\Proposal;
 use App\Models\ProposalReviewer;
 use App\Models\Research;
 use App\Models\ReviewLog;
+use App\Models\StudyProgram;
 use App\Models\User;
 use App\Support\AcademicPeriod;
 use Illuminate\Contracts\View\View;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Layout;
@@ -43,6 +46,19 @@ class ReviewerReport extends Component
 
     #[Url(history: true)]
     public string $semesterFilter = 'all';
+
+    #[Url(history: true)]
+    public string $statusFilter = 'all'; // all or ProposalStatus value
+
+    #[Url(history: true)]
+    public string $facultyFilter = 'all';
+
+    #[Url(history: true)]
+    public string $studyProgramFilter = 'all';
+
+    // BC-22: latest-round reviewer recommendation (approved/revision_needed/rejected)
+    #[Url(history: true)]
+    public string $recommendationFilter = 'all';
 
     public ?string $selectedProposalId = null;
 
@@ -79,6 +95,28 @@ class ReviewerReport extends Component
         $this->resetPage();
     }
 
+    public function updatedStatusFilter(): void
+    {
+        $this->resetPage();
+    }
+
+    public function updatedFacultyFilter(): void
+    {
+        // Prodi terikat fakultas — mulai lagi dari semua prodi.
+        $this->studyProgramFilter = 'all';
+        $this->resetPage();
+    }
+
+    public function updatedStudyProgramFilter(): void
+    {
+        $this->resetPage();
+    }
+
+    public function updatedRecommendationFilter(): void
+    {
+        $this->resetPage();
+    }
+
     public function updatedActiveTab(): void
     {
         $this->resetPage();
@@ -89,6 +127,10 @@ class ReviewerReport extends Component
         $this->search = '';
         $this->typeFilter = 'all';
         $this->semesterFilter = 'all';
+        $this->statusFilter = 'all';
+        $this->facultyFilter = 'all';
+        $this->studyProgramFilter = 'all';
+        $this->recommendationFilter = 'all';
         $this->yearFilter = AcademicPeriod::current();
         $this->resetPage();
     }
@@ -152,6 +194,33 @@ class ReviewerReport extends Component
             })
             ->when($this->semesterFilter !== 'all', function ($q) {
                 $q->where('semester', $this->semesterFilter);
+            })
+            ->when($this->statusFilter !== 'all', function ($q) {
+                $q->where('status', $this->statusFilter);
+            })
+            ->when($this->facultyFilter !== 'all', function ($q) {
+                $q->whereHas(
+                    'submitter.identity',
+                    fn ($i) => $i->where('faculty_id', $this->facultyFilter)
+                );
+            })
+            ->when($this->studyProgramFilter !== 'all', function ($q) {
+                $q->whereHas(
+                    'submitter.identity',
+                    fn ($i) => $i->where('study_program_id', $this->studyProgramFilter)
+                );
+            })
+            // BC-22: rekomendasi reviewer ronde terakhir (mengikuti definisi Rekap Rektor)
+            ->when($this->recommendationFilter !== 'all', function ($q) {
+                $q->whereHas(
+                    'reviewers',
+                    fn ($r) => $r->where('recommendation', $this->recommendationFilter)
+                        ->whereRaw('proposal_reviewer.round = (
+                            select max(pr2.round) from proposal_reviewer pr2
+                            where pr2.proposal_id = proposal_reviewer.proposal_id
+                              and pr2.recommendation is not null
+                        )')
+                );
             })
             ->get();
 
@@ -314,6 +383,47 @@ class ReviewerReport extends Component
             'progress_percent' => $progressPercent,
             'avg_score' => $avgScore,
         ];
+    }
+
+    /**
+     * @return Collection<int, Faculty>
+     */
+    #[Computed]
+    public function faculties()
+    {
+        return Faculty::query()->orderBy('name')->get(['id', 'name']);
+    }
+
+    /**
+     * @return Collection<int, StudyProgram>
+     */
+    #[Computed]
+    public function studyPrograms()
+    {
+        return StudyProgram::query()
+            ->when($this->facultyFilter !== 'all', fn ($q) => $q->where('faculty_id', $this->facultyFilter))
+            ->orderBy('name')
+            ->get(['id', 'name']);
+    }
+
+    /**
+     * @return array<int, array{value: string, label: string}>
+     */
+    #[Computed]
+    public function statusOptions(): array
+    {
+        return collect([
+            ProposalStatus::WAITING_REVIEWER,
+            ProposalStatus::UNDER_REVIEW,
+            ProposalStatus::REVIEWED,
+            ProposalStatus::REVISION_NEEDED,
+            ProposalStatus::REVISION_SUBMITTED,
+            ProposalStatus::APPROVED,
+            ProposalStatus::COMPLETED,
+        ])->map(fn (ProposalStatus $s) => [
+            'value' => $s->value,
+            'label' => $s->label(),
+        ])->all();
     }
 
     #[Computed]

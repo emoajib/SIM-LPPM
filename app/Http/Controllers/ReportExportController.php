@@ -1316,6 +1316,10 @@ class ReportExportController extends Controller
             $semester = $request->query('semester');
             $search = $request->query('search');
             $type = $request->query('type', 'all');
+            $status = $request->query('status');
+            $facultyId = $request->query('faculty_id');
+            $studyProgramId = $request->query('study_program_id');
+            $recommendation = $request->query('recommendation');
             $year = $period;
             $isPreview = $request->boolean('preview');
 
@@ -1343,7 +1347,26 @@ class ReportExportController extends Controller
                         ? Research::class
                         : CommunityService::class;
                     $q->where('detailable_type', $detailableType);
-                });
+                })
+                ->when($status && $status !== 'all', fn ($q) => $q->where('status', $status))
+                ->when($facultyId && $facultyId !== 'all', fn ($q) => $q->whereHas(
+                    'submitter.identity',
+                    fn ($i) => $i->where('faculty_id', $facultyId)
+                ))
+                ->when($studyProgramId && $studyProgramId !== 'all', fn ($q) => $q->whereHas(
+                    'submitter.identity',
+                    fn ($i) => $i->where('study_program_id', $studyProgramId)
+                ))
+                // BC-22: rekomendasi reviewer ronde terakhir (mengikuti definisi Rekap Rektor)
+                ->when($recommendation && $recommendation !== 'all', fn ($q) => $q->whereHas(
+                    'reviewers',
+                    fn ($r) => $r->where('recommendation', $recommendation)
+                        ->whereRaw('proposal_reviewer.round = (
+                            select max(pr2.round) from proposal_reviewer pr2
+                            where pr2.proposal_id = proposal_reviewer.proposal_id
+                              and pr2.recommendation is not null
+                        )')
+                ));
 
             $proposals = $proposalsQuery
                 ->with([
@@ -1632,7 +1655,16 @@ class ReportExportController extends Controller
             $type = $request->query('type', 'all');
 
             return Excel::download(
-                new ReviewerReportExport($period, $type, $search, $semester),
+                new ReviewerReportExport(
+                    $period,
+                    $type,
+                    $search,
+                    $semester,
+                    $request->query('status'),
+                    $request->query('faculty_id'),
+                    $request->query('study_program_id'),
+                    $request->query('recommendation')
+                ),
                 'laporan-reviewer-'.$periodSlug.'-'.now()->format('YmdHis').'.xlsx'
             );
         } catch (\Throwable $e) {

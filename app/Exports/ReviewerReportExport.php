@@ -23,7 +23,11 @@ class ReviewerReportExport implements FromView, ShouldAutoSize, WithStyles
         protected string $period,
         protected ?string $type = null,
         protected ?string $search = null,
-        protected ?string $semester = null
+        protected ?string $semester = null,
+        protected ?string $status = null,
+        protected ?string $facultyId = null,
+        protected ?string $studyProgramId = null,
+        protected ?string $recommendation = null
     ) {}
 
     public function view(): View
@@ -55,6 +59,31 @@ class ReviewerReportExport implements FromView, ShouldAutoSize, WithStyles
                     ? Research::class
                     : CommunityService::class;
                 $q->where('detailable_type', $detailableType);
+            })
+            ->when($this->status && $this->status !== 'all', fn ($q) => $q->where('status', $this->status))
+            ->when($this->facultyId && $this->facultyId !== 'all', function ($q) {
+                $q->whereHas(
+                    'submitter.identity',
+                    fn ($i) => $i->where('faculty_id', $this->facultyId)
+                );
+            })
+            ->when($this->studyProgramId && $this->studyProgramId !== 'all', function ($q) {
+                $q->whereHas(
+                    'submitter.identity',
+                    fn ($i) => $i->where('study_program_id', $this->studyProgramId)
+                );
+            })
+            // BC-22: rekomendasi reviewer ronde terakhir (mengikuti definisi Rekap Rektor)
+            ->when($this->recommendation && $this->recommendation !== 'all', function ($q) {
+                $q->whereHas(
+                    'reviewers',
+                    fn ($r) => $r->where('recommendation', $this->recommendation)
+                        ->whereRaw('proposal_reviewer.round = (
+                            select max(pr2.round) from proposal_reviewer pr2
+                            where pr2.proposal_id = proposal_reviewer.proposal_id
+                              and pr2.recommendation is not null
+                        )')
+                );
             });
 
         $proposals = $proposalsQuery
@@ -142,6 +171,10 @@ class ReviewerReportExport implements FromView, ShouldAutoSize, WithStyles
             'period' => $this->period,
             'type' => $this->type,
             'semester' => $this->semester,
+            'status' => $this->status,
+            'facultyId' => $this->facultyId,
+            'studyProgramId' => $this->studyProgramId,
+            'recommendation' => $this->recommendation,
         ]);
     }
 
