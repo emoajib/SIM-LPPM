@@ -104,4 +104,29 @@ class DeployScriptTest extends TestCase
         $this->assertNotFalse($downAt);
         $this->assertLessThan($downAt, $checkAt);
     }
+
+    public function test_checks_git_state_before_entering_maintenance(): void
+    {
+        $script = $this->script();
+
+        // Insiden 2026-12-16: working tree kotor + HEAD divergen (commit
+        // prod-only) + MERGE_HEAD menggantung baru terdeteksi SETELAH
+        // maintenance + backup diputar. Preflight Git kini wajib
+        // mendahului `php artisan down` dan pembuatan backup.
+        $this->assertStringContainsString('MERGE_HEAD', $script);
+        $this->assertStringContainsString('git merge-base --is-ancestor HEAD origin/main', $script);
+        $this->assertStringContainsString('git fetch origin main', $script);
+
+        $downAt = strpos($script, 'php artisan down');
+        $backupAt = strpos($script, 'BACKUP_FILE=');
+        $this->assertNotFalse($downAt);
+        $this->assertNotFalse($backupAt);
+
+        foreach (['MERGE_HEAD', 'git merge-base --is-ancestor HEAD origin/main', 'git fetch origin main'] as $needle) {
+            $checkAt = strpos($script, $needle);
+            $this->assertNotFalse($checkAt, "Preflight tidak ditemukan: {$needle}");
+            $this->assertLessThan($downAt, $checkAt, "Preflight {$needle} harus sebelum maintenance.");
+            $this->assertLessThan($backupAt, $checkAt, "Preflight {$needle} harus sebelum backup.");
+        }
+    }
 }

@@ -57,6 +57,27 @@ if [[ -n "$AVAIL" && "$AVAIL" -lt 1048576 ]]; then
   fail "Disk space < 1 GB. Tersedia: $((AVAIL/1024)) MB"
 fi
 
+# Preflight Git — SEBELUM maintenance/backup agar kegagalan state repo
+# (insiden 2026-12-16: working tree kotor + HEAD divergen karena commit
+# lokal prod-only + merge menggantung) tidak mematikan situs, memutar
+# retensi backup, atau tercatat sebagai deploy yang menyentuh kode.
+# Produksi adalah mirror fast-forward dari origin: tidak boleh ada
+# commit/merge lokal di server. Script sengaja TIDAK memperbaiki state
+# ini otomatis (tidak ada reset/clean otomatis) — samakan manual ke
+# origin/main sesuai runbook, lalu jalankan ulang script ini.
+if [ -f "$(git rev-parse --git-dir 2>/dev/null)/MERGE_HEAD" ]; then
+  fail "Merge belum selesai (MERGE_HEAD ada). Selesaikan merge-nya atau batalkan dengan: git merge --abort — lalu cek: git status"
+fi
+if [ -n "$(git status --short 2>/dev/null || true)" ]; then
+  echo "⚠️  Working tree tidak bersih:" >&2
+  git status --short >&2
+  fail "Working tree tidak bersih. Commit/stash manual sebelum deploy."
+fi
+git fetch origin main >/dev/null 2>&1 || fail "git fetch origin main gagal. Periksa remote origin dan koneksi server."
+if ! git merge-base --is-ancestor HEAD origin/main 2>/dev/null; then
+  fail "HEAD produksi bukan ancestor origin/main (divergen / ada commit lokal prod-only). Samakan HEAD ke origin/main secara manual sesuai runbook — script tidak akan merge/reset otomatis."
+fi
+
 # Maintenance mode ON (sebelum backup agar data konsisten)
 php artisan down --retry=300
 MAINTENANCE_ON=1
