@@ -234,7 +234,7 @@ Sumber kebenaran: `app/Enums/ProposalStatus.php`.
 | `REVISION_NEEDED` | Perlu Revisi | Dikembalikan untuk perbaikan |
 | `REVISION_SUBMITTED` | Revisi Diajukan | Menunggu keputusan/re-review |
 | `COMPLETED` | Selesai | Disetujui final |
-| `REJECTED` | Ditolak | Bukan terminal mutlak (BC-22) |
+| `REJECTED` | Ditolak atau disetujui oleh Kepala LPPM | Bukan terminal mutlak (BC-22) |
 
 **BC-22 — aturan reviewer:**
 - `CompleteReviewAction::calculateFinalStatus()`: semua `approved` → `APPROVED`; selain itu → `REVISION_NEEDED`.
@@ -348,7 +348,9 @@ Pemeriksaan tambahan:
 
 ```bash
 # Tidak ada file konfigurasi Prometheus/Grafana
-find . -path ./node_modules -prune -o -path ./vendor -prune -o -path ./.git -prune -o \
+find . -type d -name node_modules -prune -o -type d -name vendor -prune -o \
+  -type d -name .git -prune -o -type d -name .opencode -prune -o \
+  -type d -name .kilo -prune -o \
   -type f \( -iname '*prometheus*' -o -iname '*grafana*' \) -print
 # Expected: kosong
 
