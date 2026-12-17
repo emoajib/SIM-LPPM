@@ -6,6 +6,14 @@
 
 **Perbaikan:**
 - hapus blok modal @if ($showModal) yang mengacu $modalConfig
+- bersihkan properti dead code `$showModal` dan `$showVerificationStep` di
+  `App\Livewire\Settings\TwoFactor` (properti tidak dipakai blade; method
+  `showVerificationIfNecessary()`, `resetVerification()`, dan
+  `getModalConfigProperty()` hanya menopang properti tersebut)
+
+**Catatan test:** test BC-23 disesuaikan setelah cleanup (render komponen
+utama); assertion reproduksi (set `showModal = true`) tidak lagi mungkin
+karena properti sudah dihapus.
 
 **Penjaga:**
 - `tests/Feature/Regression/BC23Test.php`

@@ -3,10 +3,10 @@
 /**
  * Regression: BC-23 — Undefined variable $modalConfig (View: two-factor.blade.php)
  *
- * Test penjaga untuk bug BC-23. Assertion ini sengaja GAGAL
- * sebelum fix (render dengan $showModal = true memicu
- * "Undefined variable $modalConfig") dan LULUS setelah fix
- * (blok modal yang mengacu $modalConfig dihapus).
+ * Bersihkan (cleanup) properti dead code `$showModal`/`$showVerificationStep`
+ * di `App\Livewire\Settings\TwoFactor` — blok modal yang mengacu `$modalConfig`
+ * sudah dihapus. Test ini memastikan halaman settings dua-factor tetap
+ * dirender OK tanpa variabel `$modalConfig` yang didefinisikan.
  */
 
 use App\Models\User;
@@ -29,6 +29,5 @@ it('BC-23: Undefined variable $modalConfig (View: two-factor.blade.php)', functi
 
     Livewire::actingAs($user)
         ->test('settings.two-factor')
-        ->set('showModal', true)
         ->assertOk();
 });

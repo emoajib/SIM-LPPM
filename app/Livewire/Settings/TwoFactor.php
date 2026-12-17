@@ -30,10 +30,6 @@ class TwoFactor extends Component
     #[Locked]
     public string $manualSetupKey = '';
 
-    public bool $showModal = false;
-
-    public bool $showVerificationStep = false;
-
     #[Validate('required|string|size:6', onUpdate: false)]
     public string $code = '';
 
@@ -64,8 +60,6 @@ class TwoFactor extends Component
         }
 
         $this->loadSetupData();
-
-        $this->showModal = true;
     }
 
     /**
@@ -86,22 +80,6 @@ class TwoFactor extends Component
     }
 
     /**
-     * Show the two-factor verification step if necessary.
-     */
-    public function showVerificationIfNecessary(): void
-    {
-        if ($this->requiresConfirmation) {
-            $this->showVerificationStep = true;
-
-            $this->resetErrorBag();
-
-            return;
-        }
-
-        $this->closeModal();
-    }
-
-    /**
      * Confirm two-factor authentication for the user.
      */
     public function confirmTwoFactor(ConfirmTwoFactorAuthentication $confirmTwoFactorAuthentication): void
@@ -117,16 +95,6 @@ class TwoFactor extends Component
         $message = __('Two-factor authentication enabled successfully.');
         session()->flash('success', $message);
         $this->toastSuccess($message);
-    }
-
-    /**
-     * Reset two-factor verification state.
-     */
-    public function resetVerification(): void
-    {
-        $this->reset('code', 'showVerificationStep');
-
-        $this->resetErrorBag();
     }
 
     /**
@@ -152,8 +120,6 @@ class TwoFactor extends Component
             'code',
             'manualSetupKey',
             'qrCodeSvg',
-            'showModal',
-            'showVerificationStep',
         );
 
         $this->resetErrorBag();
@@ -161,33 +127,5 @@ class TwoFactor extends Component
         if (! $this->requiresConfirmation) {
             $this->twoFactorEnabled = auth()->user()->hasEnabledTwoFactorAuthentication();
         }
-    }
-
-    /**
-     * Get the current modal configuration state.
-     */
-    public function getModalConfigProperty(): array
-    {
-        if ($this->twoFactorEnabled) {
-            return [
-                'title' => __('Two-Factor Authentication Enabled'),
-                'description' => __('Two-factor authentication is now enabled. Scan the QR code or enter the setup key in your authenticator app.'),
-                'buttonText' => __('Close'),
-            ];
-        }
-
-        if ($this->showVerificationStep) {
-            return [
-                'title' => __('Verify Authentication Code'),
-                'description' => __('Enter the 6-digit code from your authenticator app.'),
-                'buttonText' => __('Continue'),
-            ];
-        }
-
-        return [
-            'title' => __('Enable Two-Factor Authentication'),
-            'description' => __('To finish enabling two-factor authentication, scan the QR code or enter the setup key in your authenticator app.'),
-            'buttonText' => __('Continue'),
-        ];
     }
 }
