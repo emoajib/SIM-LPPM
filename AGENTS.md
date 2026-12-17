@@ -324,6 +324,41 @@ Sebelum menyentuh area dengan riwayat regresi: `php artisan history:brief <area>
 - **Staging parity & rollback Docker tag `GITHUB_SHA`:** target desain, **belum diverifikasi** di produksi.
 - Deploy produksi **hanya** lewat `update_production.sh`.
 
+### Cara verifikasi status observabilitas
+
+Jalankan dari root proyek:
+
+```bash
+# Konfigurasi runtime yang benar-benar ada
+ls config/sentry.php docker-compose.yml Dockerfile \
+  infrastructure/monitoring/observability-guide.md \
+  infrastructure/deployment/rollback-strategy.md
+
+# Kata kunci monitoring hanya boleh muncul di dokumen, bukan konfigurasi runtime
+grep -Ril --exclude-dir=node_modules --exclude-dir=vendor \
+  --exclude-dir=.git --exclude-dir=public \
+  -e 'prometheus' -e 'grafana' .
+
+# Expected: hanya
+#   ./AGENTS.md
+#   ./infrastructure/monitoring/observability-guide.md
+```
+
+Pemeriksaan tambahan:
+
+```bash
+# Tidak ada file konfigurasi Prometheus/Grafana
+find . -path ./node_modules -prune -o -path ./vendor -prune -o -path ./.git -prune -o \
+  -type f \( -iname '*prometheus*' -o -iname '*grafana*' \) -print
+# Expected: kosong
+
+# Health check aktif
+curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8000/health-check
+# Expected: 200
+```
+
+Jika perintah di atas menghasilkan file konfigurasi nyata, perbarui status di atas dari **belum diverifikasi** menjadi **terverifikasi** beserta tanggal dan commit.
+
 ## Pemeliharaan AGENTS.md
 
 - Setiap perubahan workflow/status/role wajib memperbarui dokumen ini dan test penjaganya.
