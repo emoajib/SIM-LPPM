@@ -3,9 +3,10 @@
 namespace App\Livewire\Research\Proposal;
 
 use App\Enums\ProposalStatus;
-use App\Livewire\Actions\RequestReReviewAction;
+use App\Livewire\Actions\ApproveProposalAction;
 use App\Livewire\Concerns\HasToast;
 use App\Models\Proposal;
+use App\Models\ProposalStatusLog;
 use App\Notifications\ReviewerAssignment;
 use App\Services\NotificationService;
 use Illuminate\Support\Facades\Auth;
@@ -42,10 +43,29 @@ class KepalaLppmInitialApproval extends Component
     public function canApprove(): bool
     {
         $user = Auth::user();
-        $isKepalaLppm = $user->hasRole(['kepala lppm']);
+        $isKepalaLppm = $user?->activeHasRole('kepala lppm');
         $proposal = $this->proposal;
 
-        return $isKepalaLppm && $proposal->status === ProposalStatus::APPROVED;
+        if (! $isKepalaLppm || $proposal->status !== ProposalStatus::APPROVED) {
+            return false;
+        }
+
+        // APPROVED berarti dua tahap berbeda: pasca-Dekan (belum ada
+        // reviewer) dan pasca-review semua approved. Keduanya boleh
+        // ditindaklanjuti Kepala LPPM di sini; reviewer yang masih
+        // berjalan tidak boleh (tidak ada aksi Kepala LPPM di tengah).
+        return ! $proposal->reviewers()->exists() || $proposal->hasAllReviewersApproved();
+    }
+
+    /**
+     * True bila APPROVED ini adalah hasil semua reviewer menyetujui —
+     * artinya klik Kepala LPPM berikutnya adalah persetujuan final
+     * (COMPLETED) tanpa review ulang.
+     */
+    #[Computed]
+    public function isFinalApproval(): bool
+    {
+        return $this->proposal->hasAllReviewersApproved();
     }
 
     public function openApprovalModal(): void
@@ -63,7 +83,7 @@ class KepalaLppmInitialApproval extends Component
     public function approve(): void
     {
         $user = Auth::user();
-        $isKepalaLppm = $user->hasRole(['kepala lppm']);
+        $isKepalaLppm = $user?->activeHasRole('kepala lppm');
 
         if (! $isKepalaLppm) {
             $message = 'Anda tidak memiliki akses untuk menyetujui proposal';
@@ -86,13 +106,14 @@ class KepalaLppmInitialApproval extends Component
         try {
             $notificationService = app(NotificationService::class);
 
-            // Check if this proposal has existing reviewers (resubmission after revision)
-            $hasExistingReviewers = $proposal->reviewers()->exists();
-
-            if ($hasExistingReviewers) {
-                // This is a resubmission - trigger re-review workflow
-                $reReviewAction = app(RequestReReviewAction::class);
-                $result = $reReviewAction->execute($proposal);
+            if ($proposal->hasAllReviewersApproved()) {
+                // Pasca-review: semua reviewer sudah menyetujui. Klik Kepala
+                // LPPM di sini adalah persetujuan FINAL (COMPLETED) — review
+                // cukup dilakukan sekali, tidak ada review ulang (ronde,
+                // status, dan rekomendasi reviewer tidak disentuh).
+                $oldStatus = $proposal->status;
+                $result = app(ApproveProposalAction::class)
+                    ->execute($proposal->fresh(), ProposalStatus::COMPLETED->value);
 
                 if (! $result['success']) {
                     session()->flash('error', $result['message']);
@@ -101,21 +122,33 @@ class KepalaLppmInitialApproval extends Component
                     return;
                 }
 
-                // Transition directly to UNDER_REVIEW since reviewers are already assigned
-                $proposal->update([
-                    'status' => ProposalStatus::UNDER_REVIEW,
-                ]);
-
-                Log::info('Kepala LPPM initial approval - Re-review triggered', [
+                ProposalStatusLog::create([
                     'proposal_id' => $proposal->id,
                     'user_id' => $user->id,
-                    'new_status' => ProposalStatus::UNDER_REVIEW->value,
-                    'has_existing_reviewers' => true,
+                    'status_before' => $oldStatus,
+                    'status_after' => ProposalStatus::COMPLETED,
+                    'notes' => 'Persetujuan final Kepala LPPM pasca review: semua reviewer menyetujui, tanpa review ulang.',
+                    'at' => now(),
                 ]);
 
-                $message = 'Proposal berhasil disetujui dan permintaan review ulang telah dikirim ke reviewer sebelumnya.';
+                Log::info('Kepala LPPM final approval pasca review', [
+                    'proposal_id' => $proposal->id,
+                    'user_id' => $user->id,
+                    'new_status' => ProposalStatus::COMPLETED->value,
+                ]);
+
+                $message = 'Proposal disetujui final oleh Kepala LPPM dan selesai.';
                 session()->flash('success', $message);
                 $this->toastSuccess($message);
+            } elseif ($proposal->reviewers()->exists()) {
+                // Reviewer sudah ditugaskan tetapi belum semua tuntas /
+                // belum semua menyetujui: tidak ada aksi Kepala LPPM di
+                // tengah proses review, dan tidak ada review ulang.
+                $message = 'Proposal sedang dalam proses review oleh reviewer. Persetujuan Kepala LPPM dapat diberikan setelah semua reviewer selesai.';
+                session()->flash('error', $message);
+                $this->toastError($message);
+
+                return;
             } else {
                 // First submission - transition to WAITING_REVIEWER status
                 $proposal->update([

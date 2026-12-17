@@ -661,6 +661,29 @@ class Proposal extends Model implements HasMedia
     }
 
     /**
+     * Check if every assigned reviewer completed the latest round with an
+     * "approved" recommendation.
+     *
+     * This distinguishes the post-review meaning of APPROVED (all reviewers
+     * approved; Kepala LPPM final approval is next) from the pre-review
+     * meaning of APPROVED (Dekan approved; no reviewers assigned yet).
+     * Vetted by SOSIOMEN - Manual Review Required by Senior Engineer/Manager
+     */
+    public function hasAllReviewersApproved(): bool
+    {
+        if (! $this->allReviewsCompleted()) {
+            return false;
+        }
+
+        return $this->reviewers()
+            ->get()
+            ->every(fn (ProposalReviewer $reviewer) => $reviewer->isCompleted()
+                && ($reviewer->recommendation instanceof \BackedEnum
+                    ? $reviewer->recommendation->value
+                    : (string) $reviewer->recommendation) === ProposalStatus::APPROVED->value);
+    }
+
+    /**
      * Get pending team member invitations.
      *
      * @return BelongsToMany<User, $this>

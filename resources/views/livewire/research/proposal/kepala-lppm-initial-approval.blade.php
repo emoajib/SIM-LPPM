@@ -4,11 +4,15 @@
             
             <div>
                 <h4 class="alert-heading">
-                    Persetujuan Awal Kepala LPPM
+                    {{ $this->isFinalApproval ? 'Persetujuan Final Kepala LPPM' : 'Persetujuan Awal Kepala LPPM' }}
                 </h4>
                 <div class="alert-description">
-                    Proposal telah disetujui oleh Dekan. Silakan tinjau dan setujui untuk melanjutkan ke tahap penugasan
-                    reviewer.
+                    @if ($this->isFinalApproval)
+                        Semua reviewer telah menyetujui proposal ini. Persetujuan Anda akan menyelesaikan proposal (Selesai) tanpa review ulang.
+                    @else
+                        Proposal telah disetujui oleh Dekan. Silakan tinjau dan setujui untuk melanjutkan ke tahap penugasan
+                        reviewer.
+                    @endif
                 </div>
             </div>
         </div>
@@ -16,7 +20,7 @@
         <div class="btn-list">
             <button type="button" class="btn btn-primary d-flex align-items-center gap-2" data-bs-toggle="modal" data-bs-target="#initialApprovalModal">
                 
-                Setujui & Lanjutkan ke Reviewer
+                {{ $this->isFinalApproval ? 'Setujui Final & Selesaikan' : 'Setujui & Lanjutkan ke Reviewer' }}
             </button>
         </div>
     @endif
@@ -25,15 +29,20 @@
 
     <!-- Approval Confirmation Modal -->
     @teleport('body')
-        <x-tabler.modal id="initialApprovalModal" title="Konfirmasi Persetujuan Awal">
+        <x-tabler.modal id="initialApprovalModal" title="{{ $this->isFinalApproval ? 'Konfirmasi Persetujuan Final' : 'Konfirmasi Persetujuan Awal' }}">
             <x-slot:body>
                 <div class="py-3 text-center">
                     
                     <h3><i class="ti ti-check me-1" aria-hidden="true"></i>
 Setujui Proposal?</h3>
                     <div class="mt-2 text-secondary">
-                        Dengan menyetujui proposal ini, Admin LPPM akan dapat menugaskan reviewer untuk melakukan penilaian.
+                        @if ($this->isFinalApproval)
+                            Semua reviewer telah menyetujui proposal ini. Persetujuan final Anda akan menyelesaikan proposal tanpa review ulang.
+                        @else
+                            Dengan menyetujui proposal ini, Admin LPPM akan dapat menugaskan reviewer untuk melakukan penilaian.
+                        @endif
                     </div>
+                    @unless ($this->isFinalApproval)
                     <div class="mt-3 alert alert-info">
                         <div>
                             <h4 class="alert-heading">Catatan:</h4>
@@ -42,6 +51,7 @@ Setujui Proposal?</h3>
                                 memberikan keputusan akhir.</div>
                         </div>
                     </div>
+                    @endunless
                 </div>
             </x-slot:body>
 

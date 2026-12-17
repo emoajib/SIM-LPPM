@@ -234,7 +234,7 @@ Sumber kebenaran: `app/Enums/ProposalStatus.php`.
 | `REVISION_NEEDED` | Perlu Revisi | Dikembalikan untuk perbaikan |
 | `REVISION_SUBMITTED` | Revisi Diajukan | Menunggu keputusan/re-review |
 | `COMPLETED` | Selesai | Disetujui final |
-| `REJECTED` | Ditolak atau disetujui oleh Kepala LPPM | Bukan terminal mutlak (BC-22) |
+| `REJECTED` | Ditolak | Ditolak reviewer belum final: keputusan akhir di Kepala LPPM (ditolak final atau dikembalikan untuk perbaikan hingga disetujui) — bukan terminal mutlak (BC-22) |
 
 **BC-22 — aturan reviewer:**
 - `CompleteReviewAction::calculateFinalStatus()`: semua `approved` → `APPROVED`; selain itu → `REVISION_NEEDED`.
