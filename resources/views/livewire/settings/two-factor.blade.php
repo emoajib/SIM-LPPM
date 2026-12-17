@@ -101,23 +101,4 @@ Aktifkan 2FA</span>
             </div>
         </div>
     @endif
-
-    <!-- Modal untuk Setup 2FA akan ditampilkan di sini -->
-    @if ($showModal)
-        <div class="modal fade show" style="display: block;" tabindex="-1">
-            <div class="modal-dialog modal-lg">
-                <div class="modal-content">
-                    <div class="modal-header">
-                        <h5 class="modal-title">{{ $modalConfig['title'] }}</h5>
-                        <button type="button" class="btn-close d-flex align-items-center gap-2" wire:click="closeModal"></button>
-                    </div>
-                    <div class="modal-body">
-                        <!-- Content akan diisi oleh komponen children -->
-                        {{ $slot }}
-                    </div>
-                </div>
-            </div>
-        </div>
-        <div class="modal-backdrop fade show"></div>
-    @endif
 </div>
