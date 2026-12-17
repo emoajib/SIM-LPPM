@@ -1217,7 +1217,7 @@
                         </span>
                     </button>
                     @if ($isFinalReportDraft)
-                        <button type="button" wire:click="submit" class="btn btn-success" wire:loading.attr="disabled">
+                        <button type="button" wire:click="submit" class="btn btn-success" wire:loading.attr="disabled" @disabled(! $canSubmitFinalReport)>
                             <span wire:loading.remove wire:target="submit">
                                 
                                 @if ($progressReport && $progressReport->status === \App\Enums\ReportStatus::REJECTED)
@@ -1231,6 +1231,9 @@
                                 Mengajukan...
                             </span>
                         </button>
+                        @unless ($canSubmitFinalReport)
+                            <span class="small text-muted align-self-center">Menunggu persetujuan final Kepala LPPM untuk dapat mengajukan. Draft tetap dapat disimpan.</span>
+                        @endunless
                     @endif
                 </div>
             </div>

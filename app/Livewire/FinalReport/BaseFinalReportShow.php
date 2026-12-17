@@ -53,6 +53,12 @@ abstract class BaseFinalReportShow extends Component
     #[Locked]
     public bool $isFinalReportDraft = false;
 
+    // Draft boleh diisi sejak semua reviewer menyetujui (APPROVED
+    // pasca-review), tetapi pengajuan (submit) tetap mensyaratkan
+    // persetujuan final Kepala LPPM (COMPLETED).
+    #[Locked]
+    public bool $canSubmitFinalReport = false;
+
     // Completeness check results
     public array $completenessMissing = [];
 
@@ -119,10 +125,16 @@ abstract class BaseFinalReportShow extends Component
         $this->contractNumber = $proposal->contract_number ?? '';
         $this->contractDate = $proposal->contract_date ? Carbon::parse($proposal->contract_date)->format('Y-m-d') : null;
 
-        // Check if proposal is completed
-        if ($this->proposal->status !== ProposalStatus::COMPLETED) {
-            abort(403, 'Laporan akhir hanya dapat diakses untuk proposal yang sudah selesai.');
+        // Laporan Akhir dapat diakses bila proposal sudah selesai
+        // (COMPLETED) atau semua reviewer sudah menyetujui (APPROVED
+        // pasca-review, sebagai draft). APPROVED pasca-Dekan yang belum
+        // direview tidak memenuhi syarat mana pun.
+        if ($this->proposal->status !== ProposalStatus::COMPLETED
+            && ! $this->proposal->hasAllReviewersApproved()) {
+            abort(403, 'Laporan akhir hanya dapat diakses untuk proposal yang sudah selesai atau sudah disetujui semua reviewer.');
         }
+
+        $this->canSubmitFinalReport = $this->proposal->status === ProposalStatus::COMPLETED;
 
         // Load existing final report FIRST
         /** @var ProgressReport|null $finalReport */
@@ -156,7 +168,10 @@ abstract class BaseFinalReportShow extends Component
         /** @var LecturerEligibilityService $service */
         $service = app(LecturerEligibilityService::class);
 
-        if ($this->canEdit && ! $service->isFinalReportOpen($type) && ! $this->isFinalReportDraft) {
+        // Jendela tanggal hanya mengunci pengajuan baru pada usulan yang
+        // sudah COMPLETED. Draft awal (pra-COMPLETED) bebas disiapkan;
+        // pengajuannya tetap tertahan oleh canSubmitFinalReport.
+        if ($this->canSubmitFinalReport && $this->canEdit && ! $service->isFinalReportOpen($type) && ! $this->isFinalReportDraft) {
             $this->canEdit = false;
         }
 
@@ -621,6 +636,12 @@ abstract class BaseFinalReportShow extends Component
     {
         if (! $this->canEdit) {
             abort(403, 'Laporan akhir sedang dalam proses peninjauan atau telah disahkan, pengajuan tidak diperbolehkan.');
+        }
+
+        if (! $this->canSubmitFinalReport) {
+            $this->toastError('Laporan akhir belum dapat diajukan: menunggu persetujuan final Kepala LPPM. Draft tetap dapat disimpan.');
+
+            return;
         }
 
         // Vetted by SOSIOMEN - Manual Review Required by Senior Engineer/Manager

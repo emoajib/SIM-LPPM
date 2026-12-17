@@ -15,10 +15,22 @@ use Illuminate\Support\Facades\Auth;
 // Vetted by SOSIOMEN - Manual Review Required by Senior Engineer/Manager
 trait ReportData
 {
+    /**
+     * Batasan elibilitas tambahan per indeks (default: tanpa batasan).
+     * Didefinisikan di trait agar berlaku konsisten pada daftar,
+     * statistik, dan daftar tahun; indeks tertentu boleh menimpa.
+     */
+    protected function applyEligibilityConstraint(Builder $query): Builder
+    {
+        return $query;
+    }
+
     protected function buildProposalQuery(string $detailableType, array $statuses): Builder
     {
         $query = Proposal::where('detailable_type', $detailableType)
             ->whereIn('status', $statuses);
+
+        $query = $this->applyEligibilityConstraint($query);
 
         $query = $this->filterByUserAccess($query);
 

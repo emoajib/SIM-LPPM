@@ -9,6 +9,7 @@ use App\Livewire\Traits\ReportData;
 use App\Livewire\Traits\ReportFilters;
 use App\Models\CommunityServiceScheme;
 use App\Models\ResearchScheme;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Livewire\Attributes\Computed;
 use Livewire\Component;
@@ -25,6 +26,16 @@ abstract class ReportIndex extends Component
     abstract protected function getStatusFilter(): array;
 
     abstract protected function getViewName(): string;
+
+    /**
+     * Batasan elibilitas tambahan di luar whereIn status — dipakai indeks
+     * Laporan Akhir untuk menerima juga APPROVED pasca-review (semua
+     * reviewer menyetujui) sebagai akses draft, bukan sekadar status.
+     */
+    protected function applyEligibilityConstraint(Builder $query): Builder
+    {
+        return $query;
+    }
 
     #[Computed]
     public function proposals(): Collection
