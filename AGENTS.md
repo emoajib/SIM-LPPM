@@ -10,7 +10,7 @@ php artisan rate-limiter:clear --force
 php artisan config:clear
 php artisan test
 ```
-- Semua test harus PASS (214 passed, 13 skipped, 1 risky = acceptable)
+- Semua test harus PASS (0 failed; angka baseline terbaru ada di `## Project Status`)
 - Jika ada FAILURE, perbaiki sebelum lanjut
 
 ### 2. Git Commit
@@ -154,6 +154,181 @@ Jika `git status --short` di produksi tidak bersih, script berhenti sebelum meng
 - Semua file PHP harus mengikuti PSR-12
 - Header komentar file wajib `Vetted by SOSIOMEN - Manual Review Required by Senior Engineer/Manager`.
   Dilarang memakai marker header lama; guard: `php artisan copy:check`.
+
+---
+
+## Ringkasan Proyek & Stack
+
+Sistem manajemen Penelitian & Pengabdian Masyarakat ITSNU Pekalongan.
+
+- **Runtime:** PHP 8.4.1 (constraint composer `^8.2`)
+- **Framework:** Laravel 12, Livewire v4.4, Flux v2
+- **Frontend:** Tailwind v4, Tabler v1.4 + Bootstrap 5, React 19 untuk halaman modern terbatas
+- **Testing:** Pest v4, PHPStan/Larastan, Laravel Pint
+- **Fitur utama:** `Proposal` polymorph (`Research`/`CommunityService`), manajer reviewer multiputaran, workflow status, notifikasi queue, ekspor PDF/Excel, tema klasik/modern.
+- **Arsitektur:** mayoritas Livewire; controller tetap dipakai untuk API, export, media, auth, dan theme switch.
+
+## Perintah Inti
+
+```bash
+# Format & style (wajib sebelum commit)
+vendor/bin/pint --dirty
+
+# Test (Biasanya dijalankan penuh: php artisan test)
+php artisan test --filter=<nama>
+
+# Asset
+npm run build                 # default; bun run build hanya bila toolchain bun konsisten
+
+# Queue & log
+php artisan queue:listen
+php artisan pail
+
+# Cache
+php artisan optimize:clear
+```
+
+## Arsitektur & Gaya Kode
+
+- Gunakan PHP modern: constructor property promotion, return type eksplisit, type hint parameter.
+- Selalu pakai curly braces `{}`, walau untuk satu baris.
+- Utamakan guard clause / early return.
+- Penamaan: `PascalCase` untuk class/enum, `camelCase` untuk method/variabel, `snake_case` untuk DB, `TitleCase` untuk enum case.
+- Config: `config('app.name')`, **jangan** `env()` di luar `config/`.
+- Model: `protected function casts(): array`, bukan property `$casts`.
+- Form Objects kompleks di `app/Livewire/Forms/`.
+- Trait/abstract class untuk logic bersama; hindari duplikasi.
+
+## Pola Livewire v4
+
+- Setiap komponen **wajib satu root element**.
+- Gunakan `wire:key` pada loop.
+- `wire:model.live` untuk reactive; `wire:model` untuk sinkron saat aksi.
+- Dispatch event: `$this->dispatch('nama-event')`, bukan `emit()`.
+- Gunakan `#[Computed]` untuk data turunan/reactive.
+- Verify ownership di server (Zero Trust), jangan hanya sembunyikan UI.
+
+## Basis Data & Otorisasi
+
+- Gunakan `HasUuids` untuk model utama (`Proposal`, dll.).
+- Wajib eager loading `with([...])` untuk koleksi (N+1 prevention).
+- Utamakan Eloquent/relationship daripada query mentah. `DB::transaction` **diperbolehkan dan disarankan** untuk aksi perubahan status yang atomik.
+- Role/permission via Spatie. Gunakan policy untuk otorisasi kompleks.
+- Di view, gunakan `activeHasRole()` — jangan `hasRole()`.
+- Jangan literal `'modern'`/`'classic'` di view.
+- Scope: `Dekan` dibatasi fakultas; `Dosen` dibatasi proposal sendiri.
+
+## Alur Proposal & Status
+
+Sumber kebenaran: `app/Enums/ProposalStatus.php`.
+
+| Status | Label | Catatan |
+|---|---|---|
+| `DRAFT` | Draft | Disusun dosen |
+| `SUBMITTED` | Diajukan | Menunggu Dekan |
+| `NEED_ASSIGNMENT` | Perlu Persetujuan Anggota | Anggota tim belum accept |
+| `APPROVED` | Disetujui Dekan | Menunggu Kepala LPPM |
+| `WAITING_REVIEWER` | Menunggu Penugasan Reviewer | Admin menugaskan reviewer |
+| `UNDER_REVIEW` | Sedang Direview | Reviewer mengerjakan |
+| `REVIEWED` | Review Selesai | Menunggu keputusan |
+| `REVISION_NEEDED` | Perlu Revisi | Dikembalikan untuk perbaikan |
+| `REVISION_SUBMITTED` | Revisi Diajukan | Menunggu keputusan/re-review |
+| `COMPLETED` | Selesai | Disetujui final |
+| `REJECTED` | Ditolak | Bukan terminal mutlak (BC-22) |
+
+**BC-22 — aturan reviewer:**
+- `CompleteReviewAction::calculateFinalStatus()`: semua `approved` → `APPROVED`; selain itu → `REVISION_NEEDED`.
+- Rekomendasi `rejected` berarti **wajib perbaikan**, bukan veto final.
+- Feature flag `reviewer_reject_as_revision` (default ON) di Pengaturan › Feature Flags; OFF = perilaku lama.
+- Usulan yang ditolak reviewer dapat dipulihkan **satu per satu** melalui `admin-lppm.rejected-recovery`.
+- Kepala LPPM tetap pengambil keputusan akhir.
+
+## Alur Reviewer
+
+- Sumber: `app/Enums/ReviewStatus.php`, `ProposalReviewer`, `CompleteReviewAction`, `RequestReReviewAction`.
+- `ReviewStatus`: `PENDING`, `IN_PROGRESS`, `COMPLETED`, `RE_REVIEW_REQUESTED`.
+- Rute reviewer: `review.research`, `review.community-service`, `review.review-history`, `review.monev`.
+- Middleware: `permission:module_review`.
+- Rute admin terkait: `admin-lppm.assign-reviewers`, `admin-lppm.reviewer-workload`, `admin-lppm.rejected-reviewer-recovery`.
+- Penugasan → status `UNDER_REVIEW`, deadline default 14 hari.
+- Re-review setelah revisi: `round++`, `review_notes` & `recommendation` dikosongkan, deadline baru.
+- Verifikasi wajib: self-review dilarang, skor wajib, ownership reviewer, transaksi atomik.
+
+## Konvensi UI & Frontend
+
+- Label UI dalam bahasa Indonesia; identifier kode/database bahasa Inggris.
+- Cek komponen di `resources/views/components/tabler/` dan `flux:*` sebelum membuat HTML baru.
+- Slot standar: `x-slot:title`, `x-slot:pageTitle`, `x-slot:pageActions`.
+- Tom Select: tambah `x-data="tomSelect"` pada `<select>`.
+- Tema modern hanya untuk route terdaftar di `config/modern-pages.php`; gunakan `php artisan modern:check`.
+- Paritas klasik ↔ modern wajib didokumentasikan di `docs/plans/gap-analysis-modern-classic.md`.
+- Aksesibilitas: WCAG 2.2 AA, focus terlihat, skip link, touch target ≥ 44 px.
+
+## Peran Sistem
+
+| Role | Fungsi utama |
+|---|---|
+| `superadmin` | IT/developer, akses penuh |
+| `admin lppm` | Operasional, penugasan reviewer, monitoring, recovery BC-22 |
+| `kepala lppm` | Persetujuan awal & akhir |
+| `dekan` | Persetujuan tingkat fakultas (scoped) |
+| `dosen` | Membuat & mengajukan proposal (own-scoped) |
+| `reviewer` | Menilai proposal yang ditugaskan |
+| `rektor` | Rekap Rektor **read-only**, bukan persetujuan baru |
+
+## Kosakata Domain
+
+- **Penelitian** = Research, **PKM** = Pengabdian Masyarakat
+- **TKT** = Technology Readiness Level (0–9)
+- **SBK** = Satuan Biaya Keluaran
+- **Putaran/Round** = siklus review setelah revisi
+- **Jendela Perbaikan Usulan** = periode revisi yang dihitung `LecturerEligibilityService`
+- **Rekap Rektor** = laporan read-only hasil pipeline proposal
+
+## Peta Dokumentasi
+
+Gunakan docs yang benar-benar ada (bukan daftar lama `01-prd.md` … `10-*.md`):
+
+- `docs/plans/master-plan.md`
+- `docs/plans/gap-analysis-modern-classic.md`
+- `docs/plans/gap-analysis-settings-verifikasi.md`
+- `docs/plans/bc22-sosialisasi-reviewer-dosen.md`
+- `docs/regressions/BC-*.md` + `docs/regressions/README.md`
+- `docs/history/codebase-map.md`
+- `docs/decisions/`
+- `docs/performance/`
+- `docs/CHANGELOG.md`
+- `docs/Riwayat_Pengembangan_SIM-LPPM.md`
+
+Sebelum menyentuh area dengan riwayat regresi: `php artisan history:brief <area>`.
+
+## Checklist Verifikasi
+
+- [ ] Reviewer actions mencatat `assigned_at`, `started_at`, `completed_at`
+- [ ] Conflict of Interest: submitter/team tidak boleh mereview proposal sendiri
+- [ ] Skor wajib ada sebelum review disubmit
+- [ ] Aksi perubahan status dibungkus `DB::transaction`
+- [ ] Notifikasi queue mengirim ke koleksi penerima yang benar
+- [ ] BC-22: `rejected` reviewer tidak menjadi final saat flag ON
+- [ ] Pemulihan `REJECTED` hanya untuk penolakan reviewer, bukan pejabat
+- [ ] `RektorRecap` bersifat read-only
+- [ ] Test regresi terkait ditambahkan (`Regression: BC-xx` bila menyentuh BC)
+
+## Observability & Infrastruktur
+
+- **Sentry:** tersedia (`config/sentry.php`, release dari commit SHA).
+- **Docker Compose:** tersedia (`docker-compose.yml`, `Dockerfile`).
+- **Observability guide:** `infrastructure/monitoring/observability-guide.md`.
+- **Rollback strategy:** `infrastructure/deployment/rollback-strategy.md`.
+- **Prometheus/Grafana/ELK:** baru sebatas dokumentasi; implementasi runtime **belum diverifikasi**.
+- **Staging parity & rollback Docker tag `GITHUB_SHA`:** target desain, **belum diverifikasi** di produksi.
+- Deploy produksi **hanya** lewat `update_production.sh`.
+
+## Pemeliharaan AGENTS.md
+
+- Setiap perubahan workflow/status/role wajib memperbarui dokumen ini dan test penjaganya.
+- Jangan tulis aturan yang bertentangan dengan `Workflow Rules (MANDATORY)` atau `Definition of Done`.
+- Tandai fitur yang belum ada sebagai **target/belum diverifikasi**, bukan fakta.
 
 ---
 
