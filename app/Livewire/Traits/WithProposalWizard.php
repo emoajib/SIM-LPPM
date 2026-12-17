@@ -117,28 +117,47 @@ trait WithProposalWizard
         ]);
 
         try {
-            DB::transaction(function () {
-                $partner = Partner::create([
-                    'name' => $this->form->new_partner['name'],
-                    'email' => $this->form->new_partner['email'],
-                    'institution' => $this->form->new_partner['institution'],
-                    'country' => $this->form->new_partner['country'],
-                    'type' => $this->form->new_partner['type'],
-                    'address' => $this->form->new_partner['address'],
-                ]);
+            $partnerWasExisting = false;
 
-                if ($this->form->new_partner_commitment_file && $this->form->proposal) {
-                    if ($this->form->new_partner_commitment_file instanceof TemporaryUploadedFile) {
+            DB::transaction(function () use (&$partnerWasExisting) {
+                // Cegah duplikat master mitra: nama + institusi yang sama
+                // (tidak peka huruf/spasi) memakai record yang ada.
+                $partner = Partner::whereRaw('LOWER(TRIM(name)) = ?', [mb_strtolower(trim($this->form->new_partner['name']))])
+                    ->whereRaw('LOWER(TRIM(institution)) = ?', [mb_strtolower(trim($this->form->new_partner['institution']))])
+                    ->first();
+
+                if ($partner) {
+                    $partnerWasExisting = true;
+                } else {
+                    $partner = Partner::create([
+                        'name' => trim($this->form->new_partner['name']),
+                        'email' => $this->form->new_partner['email'] ?: null,
+                        'institution' => trim($this->form->new_partner['institution']),
+                        'country' => trim($this->form->new_partner['country']),
+                        'type' => $this->form->new_partner['type'],
+                        'address' => $this->form->new_partner['address'] ?: null,
+                    ]);
+                }
+
+                if ($this->form->new_partner_commitment_file instanceof TemporaryUploadedFile) {
+                    $proposalId = $this->form->proposal?->id;
+
+                    // Sebelum proposal persisten, berkas tetap disimpan
+                    // (tanpa proposal_id) dan dikaitkan belakangan oleh
+                    // ProposalForm::attachPartners — tidak lagi hilang.
+                    if (! $proposalId || ! $partner->hasCommitmentForProposal($proposalId)) {
                         $partner
                             ->addMedia($this->form->new_partner_commitment_file->getRealPath())
                             ->usingName($this->form->new_partner_commitment_file->getClientOriginalName())
                             ->usingFileName($this->form->new_partner_commitment_file->hashName())
-                            ->withCustomProperties(['proposal_id' => $this->form->proposal->id])
+                            ->withCustomProperties($proposalId ? ['proposal_id' => $proposalId] : [])
                             ->toMediaCollection('commitment_letter');
                     }
                 }
 
-                $this->form->partner_ids[] = $partner->id;
+                if (! in_array($partner->id, $this->form->partner_ids ?? [], true)) {
+                    $this->form->partner_ids[] = $partner->id;
+                }
 
                 $this->form->new_partner = [
                     'name' => '',
@@ -152,7 +171,11 @@ trait WithProposalWizard
                 $this->form->new_partner_commitment_file = null;
             });
 
-            $this->toastSuccess('Mitra baru berhasil ditambahkan.');
+            if ($partnerWasExisting) {
+                $this->toastWarning('Mitra tersebut sudah ada di daftar master — mitra yang ada ditambahkan ke usulan.');
+            } else {
+                $this->toastSuccess('Mitra baru berhasil ditambahkan.');
+            }
             $this->dispatch('partner-created');
             $this->dispatch('close-modal', modalId: 'modal-partner');
         } catch (\Exception $e) {

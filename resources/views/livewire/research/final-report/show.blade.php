@@ -772,6 +772,19 @@
     @include('livewire.partials.title-change-form')
 
     <!-- Partner Changes Documentation (Final Report) -->
+    {{-- Mitra terdaftar pada usulan (dipanggil ulang, read-only) — selalu tampil agar konteks tersedia sejak kunjungan pertama --}}
+    <div class="alert alert-info mb-3">
+        <strong>Mitra terdaftar pada usulan:</strong>
+        @if ($proposal->partners->isEmpty())
+            <span class="text-muted">Tidak ada mitra terdaftar pada usulan ini.</span>
+        @else
+            <ul class="mb-0 mt-1">
+                @foreach ($proposal->partners as $registeredPartner)
+                    <li>{{ $registeredPartner->name }}@if ($registeredPartner->institution) <span class="text-muted">— {{ $registeredPartner->institution }}</span>@endif @if ($registeredPartner->country) <span class="text-muted">({{ $registeredPartner->country }})</span>@endif</li>
+                @endforeach
+            </ul>
+        @endif
+    </div>
     @if ($isFinalReportDraft)
         <div class="card mb-3">
             <div class="card-header">

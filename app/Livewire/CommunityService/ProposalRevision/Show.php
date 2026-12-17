@@ -352,6 +352,12 @@ class Show extends Component
             DB::transaction(function () use ($proposal, $communityService) {
                 $communityService->save();
 
+                // Mitra utama (partner_id) wajib ikut dalam relasi M:N agar
+                // konsisten dengan usulan dan Laporan Kolaborasi Mitra.
+                if ($this->partnerId) {
+                    $proposal->partners()->syncWithoutDetaching([$this->partnerId]);
+                }
+
                 // Update proposal scheme, semester, and year
                 $proposal->update([
                     'community_service_scheme_id' => $this->communityServiceSchemeId,

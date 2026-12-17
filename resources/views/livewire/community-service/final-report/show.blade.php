@@ -1235,6 +1235,22 @@
                 <h3 class="card-title">Perubahan Mitra</h3>
             </div>
             <div class="card-body">
+                {{-- Mitra terdaftar pada usulan (dipanggil ulang, read-only) --}}
+                <div class="alert alert-info mb-3">
+                    <strong>Mitra terdaftar pada usulan:</strong>
+                    @if ($proposal->partners->isEmpty() && ! $proposal->detailable?->partner)
+                        <span class="text-muted">Tidak ada mitra terdaftar pada usulan ini.</span>
+                    @else
+                        <ul class="mb-0 mt-1">
+                            @foreach ($proposal->partners as $registeredPartner)
+                                <li>{{ $registeredPartner->name }}@if ($registeredPartner->institution) <span class="text-muted">— {{ $registeredPartner->institution }}</span>@endif @if ($registeredPartner->country) <span class="text-muted">({{ $registeredPartner->country }})</span>@endif @if ($proposal->detailable?->partner_id === $registeredPartner->id) <span class="badge bg-primary-lt">Mitra utama</span>@endif</li>
+                            @endforeach
+                            @if ($proposal->detailable?->partner && ! $proposal->partners->contains('id', $proposal->detailable->partner_id))
+                                <li>{{ $proposal->detailable->partner->name }}@if ($proposal->detailable->partner->institution) <span class="text-muted">— {{ $proposal->detailable->partner->institution }}</span>@endif <span class="badge bg-primary-lt">Mitra utama</span></li>
+                            @endif
+                        </ul>
+                    @endif
+                </div>
                 <div class="mb-3">
                     <label class="form-label">Deskripsi Perubahan Mitra</label>
                     <textarea wire:model="form.partnerChanges" rows="4" class="form-control"

@@ -1225,6 +1225,22 @@ class ProposalForm extends Form
     private function attachPartners(Proposal $proposal): void
     {
         $proposal->partners()->sync($this->partner_ids);
+
+        // Berkas kesediaan mitra baru yang diunggah sebelum proposal
+        // persisten disimpan tanpa proposal_id (alur buat pertama);
+        // kaitkan sekarang bila proposal ini belum punya berkasnya.
+        foreach ($proposal->partners()->get() as $partner) {
+            if ($partner->hasCommitmentForProposal($proposal->id)) {
+                continue;
+            }
+
+            $media = $partner->getMedia('commitment_letter')
+                ->first(fn ($item) => empty($item->getCustomProperty('proposal_id')));
+
+            if ($media) {
+                $media->setCustomProperty('proposal_id', $proposal->id)->save();
+            }
+        }
     }
 
     private function attachKeywords(Proposal $proposal): void

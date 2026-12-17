@@ -717,6 +717,116 @@
         </div>
         @endif
 
+        <!-- Section: Mitra -->
+        <div class="card mb-3" id="section-mitra-revisi">
+            <div class="card-header">
+                <h3 class="card-title">Mitra Usulan</h3>
+                <div class="card-actions">
+                    @unless ($this->canEdit())
+                        <x-tabler.badge color="info">Read-Only</x-tabler.badge>
+                    @endunless
+                </div>
+            </div>
+            <div class="card-body">
+                @php $selectedPartners = $this->partners->whereIn('id', $form->partner_ids ?? []); @endphp
+
+                @if ($selectedPartners->isEmpty())
+                    <p class="text-muted mb-0">Belum ada mitra yang terpilih pada usulan ini.</p>
+                @else
+                    <ul class="list-group list-group-flush mb-3">
+                        @foreach ($selectedPartners as $partner)
+                            <li class="list-group-item d-flex flex-wrap align-items-center gap-2 px-0">
+                                <span class="fw-medium">{{ $partner->name }}</span>
+                                @if ($partner->institution)
+                                    <span class="text-muted small">— {{ $partner->institution }}</span>
+                                @endif
+                                @if ($this->canEdit())
+                                    <button type="button" class="btn btn-ghost-danger btn-sm ms-auto"
+                                        wire:click="$set('form.partner_ids', {{ json_encode(array_values(array_diff($form->partner_ids ?? [], [$partner->id]))) }})"
+                                        wire:confirm="Hapus mitra ini dari usulan?">
+                                        Hapus
+                                    </button>
+                                    <span class="d-flex align-items-center gap-1">
+                                        <input type="file" wire:model="commitmentUploadFile" class="form-control form-control-sm" accept=".pdf" style="max-width: 220px" aria-label="Unggah surat kesediaan {{ $partner->name }}">
+                                        <button type="button" class="btn btn-outline-primary btn-sm" wire:click="uploadCommitmentLetter('{{ $partner->id }}')">Unggah Kesediaan</button>
+                                    </span>
+                                @endif
+                            </li>
+                        @endforeach
+                    </ul>
+                @endif
+
+                @if ($this->canEdit())
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Pilih mitra yang sudah ada</label>
+                        <div class="border rounded p-2" style="max-height: 180px; overflow-y: auto;">
+                            @forelse ($this->partners->reject(fn ($p) => in_array($p->id, $form->partner_ids ?? [])) as $partner)
+                                <div class="d-flex align-items-center gap-2 py-1">
+                                    <span>{{ $partner->name }}@if ($partner->institution) <span class="text-muted small">— {{ $partner->institution }}</span>@endif</span>
+                                    <button type="button" class="btn btn-outline-success btn-sm ms-auto" wire:click="addExistingPartner('{{ $partner->id }}')">Tambah</button>
+                                </div>
+                            @empty
+                                <span class="text-muted small">Semua mitra yang ada sudah terpilih.</span>
+                            @endforelse
+                        </div>
+                    </div>
+
+                    <div class="border-top pt-3">
+                        <h4 class="card-title mb-3">Atau tambah mitra baru</h4>
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="form-label">Nama Mitra <span class="text-danger">*</span></label>
+                                <input type="text" wire:model="form.new_partner.name" class="form-control @error('form.new_partner.name') is-invalid @enderror" placeholder="Nama mitra">
+                                @error('form.new_partner.name') <div class="invalid-feedback">{{ $message }}</div> @enderror
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Email</label>
+                                <input type="email" wire:model="form.new_partner.email" class="form-control @error('form.new_partner.email') is-invalid @enderror" placeholder="Email mitra">
+                                @error('form.new_partner.email') <div class="invalid-feedback">{{ $message }}</div> @enderror
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Institusi <span class="text-danger">*</span></label>
+                                <input type="text" wire:model="form.new_partner.institution" class="form-control @error('form.new_partner.institution') is-invalid @enderror" placeholder="Institusi mitra">
+                                @error('form.new_partner.institution') <div class="invalid-feedback">{{ $message }}</div> @enderror
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Jenis Mitra <span class="text-danger">*</span></label>
+                                <select wire:model="form.new_partner.type" class="form-select @error('form.new_partner.type') is-invalid @enderror">
+                                    <option value="">-- Pilih Jenis Mitra --</option>
+                                    @foreach(\App\Constants\ProposalConstants::PARTNER_TYPES as $type)
+                                        <option value="{{ $type }}">{{ $type }}</option>
+                                    @endforeach
+                                </select>
+                                @error('form.new_partner.type') <div class="invalid-feedback">{{ $message }}</div> @enderror
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Negara <span class="text-danger">*</span></label>
+                                <input type="text" wire:model="form.new_partner.country" class="form-control @error('form.new_partner.country') is-invalid @enderror" placeholder="Negara">
+                                @error('form.new_partner.country') <div class="invalid-feedback">{{ $message }}</div> @enderror
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Alamat</label>
+                                <input type="text" wire:model="form.new_partner.address" class="form-control @error('form.new_partner.address') is-invalid @enderror" placeholder="Alamat mitra">
+                                @error('form.new_partner.address') <div class="invalid-feedback">{{ $message }}</div> @enderror
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Surat Kesediaan Mitra (PDF)</label>
+                                <input type="file" wire:model="form.new_partner_commitment_file" class="form-control @error('form.new_partner_commitment_file') is-invalid @enderror" accept=".pdf">
+                                @error('form.new_partner_commitment_file') <div class="invalid-feedback">{{ $message }}</div> @enderror
+                                @if ($form->new_partner_commitment_file)
+                                    <div class="small text-muted mt-1">File terpilih: {{ $form->new_partner_commitment_file->getClientOriginalName() }}</div>
+                                @endif
+                            </div>
+                        </div>
+                        <button type="button" class="btn btn-outline-primary mt-3" wire:click="saveNewPartner" wire:loading.attr="disabled">
+                            <span wire:loading.remove wire:target="saveNewPartner">Tambah Mitra Baru</span>
+                            <span wire:loading wire:target="saveNewPartner"><span class="spinner-border spinner-border-sm me-2"></span>Menyimpan...</span>
+                        </button>
+                    </div>
+                @endif
+            </div>
+        </div>
+
         <!-- Section 2: RAB -->
         @if ($currentStep === 2)
         <div id="section-rab">

@@ -12,6 +12,7 @@ use App\Livewire\Forms\ProposalForm;
 use App\Livewire\Research\Proposal\Components\TktMeasurement;
 use App\Livewire\Traits\WithProposalWizard;
 use App\Models\MacroResearchGroup;
+use App\Models\Partner;
 use App\Models\Proposal;
 use App\Models\Research;
 use App\Models\ResearchScheme;
@@ -57,6 +58,15 @@ class Show extends Component
     public ?string $commitmentUploadPartnerId = null;
 
     public $commitmentUploadFile = null;
+
+    /**
+     * Daftar mitra master yang dapat dipilih/ditambahkan pada perbaikan.
+     */
+    #[Computed]
+    public function partners()
+    {
+        return Partner::orderBy('name')->get();
+    }
 
     /**
      * Set the current active step.
@@ -410,6 +420,14 @@ class Show extends Component
                 $changedFields[] = 'Periode Pelaksanaan';
             }
 
+            // Check if partners changed
+            $initialPartnerIds = $proposal->partners()->pluck('partners.id')->sort()->values()->all();
+            $currentPartnerIds = collect($this->form->partner_ids ?? [])->sort()->values()->all();
+            if ($initialPartnerIds !== $currentPartnerIds) {
+                $hasChanges = true;
+                $changedFields[] = 'Mitra';
+            }
+
             // Handle file upload
             if ($this->substanceFile) {
                 $research->clearMediaCollection('substance_file');
@@ -433,6 +451,9 @@ class Show extends Component
                     'semester' => $this->form->semester,
                     'start_year' => (int) $this->form->start_year,
                 ]);
+
+                // Sync mitra terpilih (master data yang sudah ada / baru)
+                $proposal->partners()->sync($this->form->partner_ids ?? []);
 
                 // Delete old budget items and create new ones
                 $proposal->budgetItems()->delete();
