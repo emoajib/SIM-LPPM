@@ -19,6 +19,10 @@ export default function ProposalShowIndex() {
     const [showCorrect, setShowCorrect] = useState(false);
     const [correctForm, setCorrectForm] = useState({ academic_year: "", semester: "ganjil", reason: "", budget_reason: "" });
     const [correctError, setCorrectError] = useState("");
+    const [showRejectedDecision, setShowRejectedDecision] = useState(false);
+    const [rejectedDecision, setRejectedDecision] = useState("revision_needed");
+    const [rejectedNotes, setRejectedNotes] = useState("");
+    const [rejectedError, setRejectedError] = useState("");
 
     const userRoles = window.__USER_ROLES__ || [];
     const isVerifier = userRoles.some((r) => ["admin lppm", "kepala lppm", "rektor", "dosen"].includes(r));
@@ -137,6 +141,39 @@ export default function ProposalShowIndex() {
                         </button>
                     </div>
                 )}
+
+            {/* BC-25: keputusan Kepala LPPM atas usulan REJECTED rekomendasi reviewer */}
+            {proposal.can_decide_rejected && userRoles.includes("kepala lppm") && (
+                <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-sm text-slate-600 dark:text-slate-300">
+                        Usulan ditolak reviewer — keputusan akhir Kepala LPPM:
+                    </span>
+                    <button
+                        type="button"
+                        onClick={() => {
+                            setRejectedDecision("revision_needed");
+                            setRejectedNotes("");
+                            setRejectedError("");
+                            setShowRejectedDecision(true);
+                        }}
+                        className="inline-flex items-center gap-1 px-3 py-2 rounded-lg text-sm font-bold text-white bg-amber-600 hover:bg-amber-700 transition"
+                    >
+                        🔁 Kembalikan untuk Perbaikan
+                    </button>
+                    <button
+                        type="button"
+                        onClick={() => {
+                            setRejectedDecision("rejected");
+                            setRejectedNotes("");
+                            setRejectedError("");
+                            setShowRejectedDecision(true);
+                        }}
+                        className="inline-flex items-center gap-1 px-3 py-2 rounded-lg text-sm font-bold text-white bg-rose-600 hover:bg-rose-700 transition"
+                    >
+                        ⛔ Tolak Final
+                    </button>
+                </div>
+            )}
 
             <div className="flex flex-wrap items-center gap-2">
                 {["draft", "need_assignment", "revision_needed"].includes(proposal.status) &&
@@ -426,6 +463,61 @@ export default function ProposalShowIndex() {
                             }}
                         >
                             Simpan Koreksi
+                        </button>
+                    </div>
+                </div>
+            </Modal>
+
+            <Modal open={showRejectedDecision} onClose={() => setShowRejectedDecision(false)} title="Keputusan Kepala LPPM — Usulan Ditolak Reviewer">
+                <div className="space-y-3 text-sm">
+                    <p className="text-slate-500 dark:text-slate-400">
+                        {rejectedDecision === "revision_needed"
+                            ? "Usulan dikembalikan untuk perbaikan. Pengusul dapat merevisi melalui halaman perbaikan usulan."
+                            : "Usulan ditolak final dan tercatat sebagai keputusan Kepala LPPM. Tindakan ini tidak dapat dibatalkan."}
+                    </p>
+                    <div>
+                        <label className="block font-semibold mb-1" htmlFor="rejected-decision-notes">
+                            Catatan {rejectedDecision === "revision_needed" ? "perbaikan" : "penolakan"} (wajib)
+                        </label>
+                        <textarea
+                            id="rejected-decision-notes"
+                            rows="4"
+                            className="w-full border rounded-lg px-3 py-2 bg-white dark:bg-slate-800"
+                            value={rejectedNotes}
+                            onChange={(e) => setRejectedNotes(e.target.value)}
+                        />
+                    </div>
+                    {rejectedError && <div className="text-rose-600 font-medium">{rejectedError}</div>}
+                    <div className="flex justify-end gap-2 pt-2">
+                        <button type="button" className="px-3 py-2 rounded-lg border font-semibold" onClick={() => setShowRejectedDecision(false)}>Batal</button>
+                        <button
+                            type="button"
+                            className={`px-3 py-2 rounded-lg text-sm font-bold text-white transition ${rejectedDecision === "revision_needed" ? "bg-amber-600 hover:bg-amber-700" : "bg-rose-600 hover:bg-rose-700"}`}
+                            onClick={async () => {
+                                const notes = rejectedNotes.trim();
+                                if (rejectedDecision === "revision_needed" && notes.length < 10) {
+                                    setRejectedError("Catatan perbaikan wajib diisi minimal 10 karakter agar dosen mengetahui apa yang harus diperbaiki.");
+                                    return;
+                                }
+                                if (rejectedDecision === "rejected" && !notes) {
+                                    setRejectedError("Alasan penolakan final wajib diisi.");
+                                    return;
+                                }
+                                setRejectedError("");
+                                try {
+                                    const res = await fetch(`${apiBase}/api/v1/proposals/${proposal.id}/decide`, {
+                                        method: "POST",
+                                        credentials: "same-origin",
+                                        headers: { "Content-Type": "application/json", "X-CSRF-TOKEN": document.querySelector('meta[name="csrf-token"]')?.content || "" },
+                                        body: JSON.stringify({ decision: rejectedDecision, notes }),
+                                    });
+                                    const json = await res.json();
+                                    if (!res.ok || !json.success) throw new Error(json.message || "Gagal menyimpan keputusan");
+                                    window.location.reload();
+                                } catch (e) { setRejectedError(e.message); }
+                            }}
+                        >
+                            {rejectedDecision === "revision_needed" ? "Ya, Kembalikan untuk Perbaikan" : "Ya, Tolak Final"}
                         </button>
                     </div>
                 </div>

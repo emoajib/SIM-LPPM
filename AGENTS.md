@@ -241,7 +241,7 @@ Sumber kebenaran: `app/Enums/ProposalStatus.php`.
 - Rekomendasi `rejected` berarti **wajib perbaikan**, bukan veto final.
 - Feature flag `reviewer_reject_as_revision` (default ON) di Pengaturan › Feature Flags; OFF = perilaku lama.
 - Usulan yang ditolak reviewer dapat dipulihkan **satu per satu** melalui `admin-lppm.rejected-recovery`.
-- Kepala LPPM tetap pengambil keputusan akhir.
+- Kepala LPPM tetap pengambil keputusan akhir: usulan REJECTED asal reviewer masuk antrean **persetujuan akhir** dan Kepala LPPM dapat mengembalikan ke perbaikan (`REVISION_NEEDED`) atau menolak final tercatat (log pejabat menutup recovery) — `decideReviewerRejected` + `DecideRejectedProposalAction` [BC-25]. Usulan semua-reviewer-approved juga masuk antrean persetujuan akhir (bukan lagi persetujuan awal).
 
 ## Alur Reviewer
 

@@ -11,6 +11,7 @@ use App\Models\Research;
 use App\Models\ResearchScheme;
 use App\Models\StudyProgram;
 use App\Support\AcademicPeriod;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\View\View;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Url;
@@ -62,8 +63,7 @@ class FinalDecision extends Component
     #[Computed]
     public function proposals()
     {
-        $query = Proposal::query()
-            ->where('status', ProposalStatus::REVISION_SUBMITTED);
+        $query = $this->awaitingFinalDecisionQuery();
 
         return $query
             ->with([
@@ -129,20 +129,57 @@ class FinalDecision extends Component
     public function statusStats(): array
     {
         return [
-            'all' => Proposal::where('status', ProposalStatus::REVISION_SUBMITTED)->count(),
-            'research' => Proposal::where('status', ProposalStatus::REVISION_SUBMITTED)
+            'all' => $this->awaitingFinalDecisionQuery()->count(),
+            'research' => $this->awaitingFinalDecisionQuery()
                 ->where('detailable_type', Research::class)
                 ->count(),
-            'community_service' => Proposal::where('status', ProposalStatus::REVISION_SUBMITTED)
+            'community_service' => $this->awaitingFinalDecisionQuery()
                 ->where('detailable_type', CommunityService::class)
                 ->count(),
         ];
     }
 
+    /**
+     * Antrean keputusan akhir Kepala LPPM (BC-25):
+     * 1) APPROVED pasca-review — semua reviewer menyetujui, menunggu
+     *    persetujuan final; 2) REVISION_SUBMITTED — revisi dosen diajukan;
+     * 3) REJECTED rekomendasi reviewer yang belum diputus pejabat —
+     *    menunggu keputusan Kepala (kembali/revisi atau tolak final).
+     *
+     * @return Builder<Proposal>
+     */
+    private function awaitingFinalDecisionQuery(): Builder
+    {
+        return Proposal::query()
+            ->where(function ($query) {
+                $query->where('status', ProposalStatus::REVISION_SUBMITTED)
+                    ->orWhere(function ($q) {
+                        $q->where('status', ProposalStatus::APPROVED)
+                            ->whereHas('reviewers')
+                            ->whereDoesntHave('reviewers', function ($reviewerQuery) {
+                                $reviewerQuery->where('recommendation', '!=', ProposalStatus::APPROVED->value)
+                                    ->orWhereNull('recommendation');
+                            });
+                    })
+                    ->orWhere(function ($q) {
+                        $q->where('status', ProposalStatus::REJECTED)
+                            ->whereHas('reviewers', function ($reviewerQuery) {
+                                $reviewerQuery->where('recommendation', ProposalStatus::REJECTED->value);
+                            })
+                            ->whereDoesntHave('statusLogs', function ($logQuery) {
+                                $logQuery->where('status_after', ProposalStatus::REJECTED->value)
+                                    ->whereHas('user.roles', function ($roleQuery) {
+                                        $roleQuery->whereIn('name', ['kepala lppm', 'dekan']);
+                                    });
+                            });
+                    });
+            });
+    }
+
     #[Computed]
     public function availableYears(): array
     {
-        $periods = Proposal::where('status', ProposalStatus::REVISION_SUBMITTED)
+        $periods = $this->awaitingFinalDecisionQuery()
             ->whereNotNull('start_year')
             ->distinct()
             ->get(['start_year', 'semester']);

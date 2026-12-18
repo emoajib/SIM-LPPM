@@ -10,6 +10,7 @@ use App\Models\Proposal;
 use App\Models\Research;
 use App\Models\ResearchScheme;
 use App\Support\AcademicPeriod;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\View\View;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Url;
@@ -83,8 +84,7 @@ class InitialApproval extends Component
     #[Computed]
     public function proposals()
     {
-        $query = Proposal::query()
-            ->where('status', ProposalStatus::APPROVED);
+        $query = $this->awaitingInitialApprovalQuery();
 
         $paginator = $query
             ->with(['submitter.identity.faculty', 'submitter.identity.studyProgram', 'detailable', 'focusArea', 'researchScheme', 'communityServiceScheme'])
@@ -128,20 +128,41 @@ class InitialApproval extends Component
     public function statusStats(): array
     {
         return [
-            'all' => Proposal::where('status', ProposalStatus::APPROVED)->count(),
-            'research' => Proposal::where('status', ProposalStatus::APPROVED)
+            'all' => $this->awaitingInitialApprovalQuery()->count(),
+            'research' => $this->awaitingInitialApprovalQuery()
                 ->where('detailable_type', Research::class)
                 ->count(),
-            'community_service' => Proposal::where('status', ProposalStatus::APPROVED)
+            'community_service' => $this->awaitingInitialApprovalQuery()
                 ->where('detailable_type', CommunityService::class)
                 ->count(),
         ];
     }
 
+    /**
+     * Antrean persetujuan awal Kepala LPPM: APPROVED pasca-Dekan yang
+     * belum menjadi antrean persetujuan akhir. Proposal APPROVED dengan
+     * semua reviewer menyetujui termasuk antrean persetujuan akhir
+     * (BC-25), bukan lagi persetujuan awal.
+     *
+     * @return Builder<Proposal>
+     */
+    private function awaitingInitialApprovalQuery(): Builder
+    {
+        return Proposal::query()
+            ->where('status', ProposalStatus::APPROVED)
+            ->where(function ($query) {
+                $query->whereDoesntHave('reviewers')
+                    ->orWhereHas('reviewers', function ($reviewerQuery) {
+                        $reviewerQuery->where('recommendation', '!=', ProposalStatus::APPROVED->value)
+                            ->orWhereNull('recommendation');
+                    });
+            });
+    }
+
     #[Computed]
     public function availableYears(): array
     {
-        $periods = Proposal::where('status', ProposalStatus::APPROVED)
+        $periods = $this->awaitingInitialApprovalQuery()
             ->whereNotNull('start_year')
             ->distinct()
             ->get(['start_year', 'semester']);

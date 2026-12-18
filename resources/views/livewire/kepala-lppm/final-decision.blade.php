@@ -199,6 +199,14 @@
                                     <span class="badge bg-secondary-lt text-uppercase" style="font-size: 0.75rem;">
                                         {{ $proposal->focusArea?->name ?? '—' }}
                                     </span>
+                                    {{-- BC-25: penanda antrean keputusan akhir --}}
+                                    @if ($proposal->status === \App\Enums\ProposalStatus::APPROVED)
+                                        <span class="badge bg-success-lt" style="font-size: 0.75rem;">Menunggu Persetujuan Final</span>
+                                    @elseif ($proposal->status === \App\Enums\ProposalStatus::REJECTED)
+                                        <span class="badge bg-danger-lt" style="font-size: 0.75rem;">Ditolak Reviewer — Menunggu Keputusan</span>
+                                    @else
+                                        <span class="badge bg-purple-lt" style="font-size: 0.75rem;">Revisi Diajukan</span>
+                                    @endif
                                 </div>
                             </td>
                             <td>

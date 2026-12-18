@@ -2,6 +2,7 @@
 
 namespace App\Livewire\CommunityService\Proposal;
 
+use App\Actions\Proposal\DecideRejectedProposalAction;
 use App\Enums\ProposalStatus;
 use App\Livewire\Concerns\HasToast;
 use App\Models\Proposal;
@@ -39,7 +40,7 @@ class KepalaLppmFinalDecision extends Component
     }
 
     #[Computed]
-    public function proposal()
+    public function proposal(): ?Proposal
     {
         return Proposal::find($this->proposalId);
     }
@@ -48,11 +49,25 @@ class KepalaLppmFinalDecision extends Component
     public function canDecide(): bool
     {
         $user = Auth::user();
-        $isKepalaLppm = $user->hasRole(['kepala lppm']);
-        $proposal = $this->proposal;
-        $status = $proposal->status;
 
-        return $isKepalaLppm && $status === ProposalStatus::REVISION_SUBMITTED;
+        if (! $user?->activeHasRole('kepala lppm')) {
+            return false;
+        }
+
+        $proposal = $this->proposal;
+
+        if ($proposal === null) {
+            return false;
+        }
+
+        if ($proposal->status === ProposalStatus::REVISION_SUBMITTED) {
+            return true;
+        }
+
+        // BC-25: usulan REJECTED rekomendasi reviewer menunggu keputusan
+        // final Kepala LPPM (policy-only: origin pejabat tetap tertutup).
+        return $proposal->status === ProposalStatus::REJECTED
+            && $user->can('decideReviewerRejected', $proposal);
     }
 
     #[Computed]
@@ -88,7 +103,7 @@ class KepalaLppmFinalDecision extends Component
     public function processDecision(): void
     {
         $user = Auth::user();
-        $isKepalaLppm = $user->hasRole(['kepala lppm']);
+        $isKepalaLppm = $user?->activeHasRole('kepala lppm');
 
         if (! $isKepalaLppm) {
             $message = 'Anda tidak memiliki akses untuk membuat keputusan';
@@ -99,6 +114,14 @@ class KepalaLppmFinalDecision extends Component
         }
 
         $proposal = $this->proposal;
+
+        // BC-25: REJECTED rekomendasi reviewer diputuskan lewat action
+        // khusus (kembalikan untuk perbaikan / tolak final tercatat).
+        if ($proposal->status === ProposalStatus::REJECTED) {
+            $this->processRejectedDecision($user, $proposal);
+
+            return;
+        }
 
         if ($proposal->status !== ProposalStatus::REVISION_SUBMITTED) {
             $message = 'Proposal tidak dalam status yang dapat diputuskan';
@@ -184,6 +207,54 @@ class KepalaLppmFinalDecision extends Component
             $this->cancelDecision();
         } catch (\Exception $e) {
             Log::error('Kepala LPPM final decision failed', [
+                'proposal_id' => $proposal->id,
+                'error' => $e->getMessage(),
+            ]);
+
+            $message = 'Terjadi kesalahan saat membuat keputusan: '.$e->getMessage();
+            session()->flash('error', $message);
+            $this->toastError($message);
+        }
+    }
+
+    /**
+     * BC-25: keputusan Kepala LPPM atas usulan REJECTED rekomendasi
+     * reviewer — kembalikan untuk perbaikan atau tolak final tercatat.
+     * Otorisasi origin dan validasi catatan ditegakkan action + policy.
+     */
+    private function processRejectedDecision(User $user, Proposal $proposal): void
+    {
+        try {
+            $result = app(DecideRejectedProposalAction::class)->execute(
+                $user,
+                $proposal,
+                $this->decision,
+                $this->notes
+            );
+
+            if (! $result['success']) {
+                session()->flash('error', $result['message']);
+                $this->toastError($result['message']);
+
+                return;
+            }
+
+            Log::info('Kepala LPPM rejected-review decision', [
+                'proposal_id' => $proposal->id,
+                'user_id' => $user->id,
+                'decision' => $this->decision,
+                'notes' => $this->notes,
+            ]);
+
+            $this->sendNotifications($proposal, $this->decision, $user);
+
+            session()->flash('success', $result['message']);
+            $this->toastSuccess($result['message']);
+            $this->dispatch('close-final-decision-modal');
+            $this->dispatch('proposal-final-decided', proposalId: $proposal->id, decision: $this->decision);
+            $this->cancelDecision();
+        } catch (\Exception $e) {
+            Log::error('Kepala LPPM rejected-review decision failed', [
                 'proposal_id' => $proposal->id,
                 'error' => $e->getMessage(),
             ]);

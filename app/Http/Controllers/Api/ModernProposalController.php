@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Actions\Proposal\CorrectAcademicPeriod;
+use App\Actions\Proposal\DecideRejectedProposalAction;
 use App\Enums\ProposalStatus;
 use App\Enums\ReportStatus;
 use App\Livewire\Actions\ApproveProposalAction;
@@ -17,6 +18,7 @@ use App\Models\Setting;
 use App\Models\StudyProgram;
 use App\Services\EligibilityService;
 use App\Services\LecturerEligibilityService;
+use App\Services\NotificationService;
 use App\Support\AcademicPeriod;
 use Carbon\Carbon;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -377,6 +379,8 @@ class ModernProposalController
             'detailable_type' => $proposal->detailable_type,
             'can_edit' => $user->can('update', $proposal),
             'can_correct_academic_period' => $user->can('correctAcademicPeriod', $proposal),
+            // BC-25: Kepala LPPM memutus usulan REJECTED rekomendasi reviewer di tema modern.
+            'can_decide_rejected' => $user->can('decideReviewerRejected', $proposal),
             'can_delete' => $proposal->status->value === 'draft' && $proposal->submitter_id === $user->id,
             'budget_items' => $proposal->budgetItems->map(fn ($bi) => [
                 'id' => $bi->id,
@@ -507,6 +511,30 @@ class ModernProposalController
         $proposal = Proposal::find($id);
         if (! $proposal) {
             return response()->json(['message' => 'Proposal tidak ditemukan'], 404);
+        }
+
+        // BC-25: REJECTED rekomendasi reviewer diputus Kepala LPPM lewat
+        // action khusus (kembalikan untuk perbaikan / tolak final tercatat),
+        // bukan ApproveProposalAction generik tanpa cek asal-usul.
+        if ($proposal->status === ProposalStatus::REJECTED) {
+            $decision = strtolower((string) $request->input('decision', ''));
+            $result = app(DecideRejectedProposalAction::class)->execute(
+                $user,
+                $proposal,
+                $decision,
+                (string) $request->input('notes', '')
+            );
+
+            if ($result['success']) {
+                app(NotificationService::class)->notifyFinalDecision(
+                    $proposal,
+                    $decision,
+                    $user,
+                    [$proposal->submitter]
+                );
+            }
+
+            return response()->json($result, $result['success'] ? 200 : 422);
         }
 
         $decision = (string) $request->input('decision', '');

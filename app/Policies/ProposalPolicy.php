@@ -171,6 +171,32 @@ class ProposalPolicy
             return false;
         }
 
+        return $this->isReviewerRejectedAwaitingDecision($proposal);
+    }
+
+    /**
+     * Decide a reviewer-rejected proposal at final approval (BC-25).
+     * The final decision belongs to Kepala LPPM: return the proposal
+     * for revision or record a final official rejection. Only for
+     * reviewer-origin rejections that no official has decided yet.
+     */
+    public function decideReviewerRejected(User $user, Proposal $proposal): bool
+    {
+        if (! $user->activeHasRole('kepala lppm')) {
+            return false;
+        }
+
+        return $this->isReviewerRejectedAwaitingDecision($proposal);
+    }
+
+    /**
+     * Shared eligibility core for reviewer-rejected proposals (BC-22 K3
+     * recovery by Admin LPPM and BC-25 final decision by Kepala LPPM):
+     * status REJECTED, a reviewer actually recommended `rejected`, and
+     * no official (Kepala LPPM/Dekan) recorded decision to REJECTED yet.
+     */
+    private function isReviewerRejectedAwaitingDecision(Proposal $proposal): bool
+    {
         if ($proposal->status !== ProposalStatus::REJECTED) {
             return false;
         }

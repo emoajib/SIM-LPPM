@@ -72,8 +72,8 @@
         </div>
     @endif
 
-    <!-- Kepala LPPM Final Decision (Initial or Revision) -->
-    @if (active_has_role('kepala lppm') && $proposal->status === \App\Enums\ProposalStatus::REVISION_SUBMITTED)
+    <!-- Kepala LPPM Final Decision (Revision Submitted / BC-25: REJECTED rekomendasi reviewer) -->
+    @if (active_has_role('kepala lppm') && ($proposal->status === \App\Enums\ProposalStatus::REVISION_SUBMITTED || ($proposal->status === \App\Enums\ProposalStatus::REJECTED && auth()->user()?->can('decideReviewerRejected', $proposal))))
         <div class="mb-3">
             <livewire:community-service.proposal.kepala-lppm-final-decision :proposalId="$proposal->id"
                 :key="'final-decision-' . $proposal->id" />

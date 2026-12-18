@@ -39,33 +39,59 @@
             </div>
         @endif
 
-        <div class="alert alert-purple" role="alert">
-            <h4 class="alert-title">
-                
-                Keputusan Final — Revisi Telah Diajukan
-            </h4>
-            <div class="text-secondary">
-                Pengusul telah mengajukan revisi proposal. Silakan tinjau dan berikan keputusan akhir (Setujui / Perbaikan Lanjutan / Tolak).
+        @if ($this->proposal->status === \App\Enums\ProposalStatus::REJECTED)
+            {{-- BC-25: usulan ditolak rekomendasi reviewer menunggu keputusan final Kepala LPPM --}}
+            <div class="alert alert-warning" role="alert">
+                <h4 class="alert-title">
+                    Keputusan Kepala LPPM — Usulan Ditolak Reviewer
+                </h4>
+                <div class="text-secondary">
+                    Usulan ini berstatus <strong>Ditolak</strong> berdasarkan rekomendasi reviewer dan belum final.
+                    Kembalikan untuk perbaikan agar pengusul dapat merevisi usulannya, atau tolak final untuk menutup usulan secara permanen.
+                </div>
             </div>
-        </div>
 
-        <div class="btn-list">
-            <button type="button" class="btn btn-success d-flex align-items-center gap-2" data-bs-toggle="modal" data-bs-target="#finalDecisionModal"
-                wire:click="$set('decision', 'completed')">
-                <i class="ti ti-check me-1" aria-hidden="true"></i>
-                Setujui Proposal
-            </button>
-            <button type="button" class="btn btn-warning d-flex align-items-center gap-2" data-bs-toggle="modal" data-bs-target="#finalDecisionModal"
-                wire:click="$set('decision', 'revision_needed')">
-                
-                Minta Perbaikan Lanjutan
-            </button>
-            <button type="button" class="btn btn-danger d-flex align-items-center gap-2" data-bs-toggle="modal" data-bs-target="#finalDecisionModal"
-                wire:click="$set('decision', 'rejected')">
-                <i class="ti ti-trash me-1" aria-hidden="true"></i>
-                Tolak Proposal
-            </button>
-        </div>
+            <div class="btn-list">
+                <button type="button" class="btn btn-warning d-flex align-items-center gap-2" data-bs-toggle="modal" data-bs-target="#finalDecisionModal"
+                    wire:click="$set('decision', 'revision_needed')">
+                    <i class="ti ti-tool me-1" aria-hidden="true"></i>
+                    Kembalikan untuk Perbaikan
+                </button>
+                <button type="button" class="btn btn-danger d-flex align-items-center gap-2" data-bs-toggle="modal" data-bs-target="#finalDecisionModal"
+                    wire:click="$set('decision', 'rejected')">
+                    <i class="ti ti-trash me-1" aria-hidden="true"></i>
+                    Tolak Final
+                </button>
+            </div>
+        @else
+            <div class="alert alert-purple" role="alert">
+                <h4 class="alert-title">
+
+                    Keputusan Final — Revisi Telah Diajukan
+                </h4>
+                <div class="text-secondary">
+                    Pengusul telah mengajukan revisi proposal. Silakan tinjau dan berikan keputusan akhir (Setujui / Perbaikan Lanjutan / Tolak).
+                </div>
+            </div>
+
+            <div class="btn-list">
+                <button type="button" class="btn btn-success d-flex align-items-center gap-2" data-bs-toggle="modal" data-bs-target="#finalDecisionModal"
+                    wire:click="$set('decision', 'completed')">
+                    <i class="ti ti-check me-1" aria-hidden="true"></i>
+                    Setujui Proposal
+                </button>
+                <button type="button" class="btn btn-warning d-flex align-items-center gap-2" data-bs-toggle="modal" data-bs-target="#finalDecisionModal"
+                    wire:click="$set('decision', 'revision_needed')">
+
+                    Minta Perbaikan Lanjutan
+                </button>
+                <button type="button" class="btn btn-danger d-flex align-items-center gap-2" data-bs-toggle="modal" data-bs-target="#finalDecisionModal"
+                    wire:click="$set('decision', 'rejected')">
+                    <i class="ti ti-trash me-1" aria-hidden="true"></i>
+                    Tolak Proposal
+                </button>
+            </div>
+        @endif
     @elseif ($this->pendingReviewers->count() > 0)
         <div class="alert alert-warning" role="alert">
             <strong>Menunggu Review:</strong> {{ $this->pendingReviewers->count() }} reviewer belum menyelesaikan review
