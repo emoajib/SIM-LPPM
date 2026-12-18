@@ -1,10 +1,18 @@
 # Changelog
 
-> Dihasilkan otomatis oleh `php artisan changelog:build` pada 2026-11-18.
+> Dihasilkan otomatis oleh `php artisan changelog:build` pada 2026-12-18.
 > Sumber: conventional commit. Jangan edit manual — jalankan ulang command.
 
 ## Fitur
 
+- **mitra** [6dd17064](https://github.com/emoajib/SIM-LPPM/commit/6dd17064755c37b5c05658d2d03217e6f630ee6f) — feat(mitra): mitra dapat diubah di perbaikan usulan dan terpanggil di laporan akhir
+- **laporan-akhir** [a8b5b3ed](https://github.com/emoajib/SIM-LPPM/commit/a8b5b3ed8bc6e38b9638f7cb542b8ee2c6841da0) — feat(laporan-akhir): draft boleh diisi pasca-review approved, ajukan tetap menunggu Kepala LPPM
+- [41aedea3](https://github.com/emoajib/SIM-LPPM/commit/41aedea383acdf770f028f1ede09c52a6215620c) — feat: BC-22 filter status/fakultas/prodi/rekomendasi Laporan Penugasan & Reviewer
+- **admin** [d7e8e13c](https://github.com/emoajib/SIM-LPPM/commit/d7e8e13cdf8cc1f5d699e3baf83e6b0454415464) — feat(admin): koreksi periode akademik Admin LPPM dan paritas RBAC
+- [7094ee41](https://github.com/emoajib/SIM-LPPM/commit/7094ee41a6986575638b29eab508ba3867422b9e) — feat: respect reduced motion, contrast, and forced colors preferences
+- [8771091b](https://github.com/emoajib/SIM-LPPM/commit/8771091be4dfb1487e9c3edf3abebba7b8cc5d4e) — feat: add error state and retry to ModernTable
+- [0df5ed05](https://github.com/emoajib/SIM-LPPM/commit/0df5ed05d8d858d43fb8b621f82da5d281511a8b) — feat: add P1 support pages metadata and theme gap analysis docs
+- [7ced4452](https://github.com/emoajib/SIM-LPPM/commit/7ced4452d61b7018396e22ffb7cd6473d9b2837a) — feat: avatar default pria/wanita yang diatur admin LPPM di Pengaturan > Tampilan
 - [85288028](https://github.com/emoajib/SIM-LPPM/commit/85288028a27b0e869cedb0028679135a8e87e43d) — feat: standarisasi tata letak UI seluruh modul pengaturan modern ke level enterprise
 - **verifikasi-luaran** [c639eb2f](https://github.com/emoajib/SIM-LPPM/commit/c639eb2f3a986a1cb5426d70d898dea557988818) — feat(verifikasi-luaran): classic theme now renders the React page too
 - **verifikasi-luaran** [2189f2e6](https://github.com/emoajib/SIM-LPPM/commit/2189f2e6d53ab154e3313ae92625aede6784a823) — feat(verifikasi-luaran): classic theme now renders the verification page
@@ -41,35 +49,39 @@
 - [6951f147](https://github.com/emoajib/SIM-LPPM/commit/6951f1476b7f97a8abcfdb26c6540be3535a6ede) — feat: implementasi modul Realisasi Anggaran (Catatan Harian) di theme modern
 - **modern** [34efffb3](https://github.com/emoajib/SIM-LPPM/commit/34efffb32a04d409212c595ecd35029b221b9625) — feat(modern): integrate real filter metadata (statuses) from availableFilters API
 - **api** [20c701ab](https://github.com/emoajib/SIM-LPPM/commit/20c701ab0957454b8b7348a39246d9d7bcb864e8) — feat(api): add availableFilters endpoint + multi-column search + faculty/prodi filter
-- **modern** [6ec6ce79](https://github.com/emoajib/SIM-LPPM/commit/6ec6ce797db6d896799862f480c1b4a94f5bab9d) — feat(modern): adopt surat-style card + sticky table + FAB for research & pengabdian
-- **modern** [44662aec](https://github.com/emoajib/SIM-LPPM/commit/44662aece77cc7c50e8a8ea676fa5a93d4f5ff33) — feat(modern): upgrade academic icons (Tabler) for eye-pleasing & consistent theme
-- **modern** [0d70a371](https://github.com/emoajib/SIM-LPPM/commit/0d70a371b205275fb6b5b6deef48e71c792d6e6b) — feat(modern): Fase 9 dark mode variants (custom variant + components)
-- **modern** [329f380e](https://github.com/emoajib/SIM-LPPM/commit/329f380e2a7180ffca3b34037863e1f405037f77) — feat(modern): Fase 4 adopsi komponen reusable di revision/final-report/daily-note
-- **modern** [c902776d](https://github.com/emoajib/SIM-LPPM/commit/c902776d6703c1e684da754e09ff110f520a5edc) — feat(modern): Fase 3 countdown timer + schedule dates di API
-- **modern** [7e06bab7](https://github.com/emoajib/SIM-LPPM/commit/7e06bab75937d86bef546e8a2230b512b7a120dc) — feat(modern): Fase 2 dashboard role-aware (skeleton, empty state, quick actions)
-- **modern** [ce69185a](https://github.com/emoajib/SIM-LPPM/commit/ce69185a92ac409794a1320050d9113f8ca5609a) — feat(modern): wire Tailwind v4 + design tokens (Fase 0)
-- **modern** [78297119](https://github.com/emoajib/SIM-LPPM/commit/782971199acddef670a1afef3f89fff12d7b5d88) — feat(modern): adopsi tombol eligible & ajuan (kondisional) dari theme klasik
-- **modern** [73b583bb](https://github.com/emoajib/SIM-LPPM/commit/73b583bb353cf9962ec40e4b0d88ae84624f74cf) — feat(modern): tambah pagination prev/next dan tombol info eligibilitas di halaman research & community-service
-- [86f8226e](https://github.com/emoajib/SIM-LPPM/commit/86f8226e3cd164eb14bf0ad4b23e78634eea10fd) — feat: tab Verifikasi Luaran tanpa navigasi (iframe, stay di URL modul)
-- [89127616](https://github.com/emoajib/SIM-LPPM/commit/89127616782acd9160a612be876c62b5fd963974) — feat: pindah Verifikasi Luaran ke tab in-page (modern only, bukan duplikasi)
-- **uiux** [7c3e9f98](https://github.com/emoajib/SIM-LPPM/commit/7c3e9f98535cf4f8a4887d6abc000b04034ed320) — feat(uiux): breadcrumb di halaman detail proposal (modern only)
-- **polish** [7ab52131](https://github.com/emoajib/SIM-LPPM/commit/7ab52131da6c8833c807f620620ba9381a0ba8f4) — feat(polish): animasi transisi tab (fade-in) theme modern
-- **polish** [b21c54f2](https://github.com/emoajib/SIM-LPPM/commit/b21c54f268c919c7502376e79307637ad00ed40d) — feat(polish): dark mode audit untuk theme modern
-- **polish** [9205766a](https://github.com/emoajib/SIM-LPPM/commit/9205766ad3dd3de473e674b8e6e2725dad0b84de) — feat(polish): micro-interactions (hover scale/shadow) theme modern
-- **3.5** [30ad987a](https://github.com/emoajib/SIM-LPPM/commit/30ad987a5468017ed4bbdc3b1adefe632259f27b) — feat(3.5): E2E smoke test (Playwright) + config
-- **3.4** [1c50826f](https://github.com/emoajib/SIM-LPPM/commit/1c50826f704aeeb24890ff5716c4051ab0875273) — feat(3.4): queue PDF generation untuk approve surat (retry 3x, fallback sync)
-- **3.3** [b8e50af7](https://github.com/emoajib/SIM-LPPM/commit/b8e50af71211ae6d20ca77bba52e95a034258405) — feat(3.3): install Sentry (server-side only, DSN via env)
-- **3.1** [2e7b93cc](https://github.com/emoajib/SIM-LPPM/commit/2e7b93ccee7984a481db563a622def58a6c4a6e7) — feat(3.1): API versioning /research/api/v1/proposals + React migrasi ke v1
-- **a11y** [85117d8b](https://github.com/emoajib/SIM-LPPM/commit/85117d8bb3d85d78eab3d43bc85a6499b16334b8) — feat(a11y): focus ring untuk theme modern
-- **uiux** [6b6f3187](https://github.com/emoajib/SIM-LPPM/commit/6b6f3187e2c68ab40154b3096145a466a1055dfd) — feat(uiux): widget Tugas Anda (collapsible, role-aware) di dashboard modern
-- **uiux** [4fb5ff04](https://github.com/emoajib/SIM-LPPM/commit/4fb5ff049270971ea3dbee38b7547110540f607f) — feat(uiux): quick actions per role di dashboard modern (tahap 2)
-- **uiux** [632223b0](https://github.com/emoajib/SIM-LPPM/commit/632223b0296bf919c4ebe0434c7a126347063a2b) — feat(uiux): quick actions (Buat Usulan, Surat) di dashboard modern (tahap 2)
-- **uiux** [60e06f02](https://github.com/emoajib/SIM-LPPM/commit/60e06f02116abef673701f0b76cf6a6f4085cac2) — feat(uiux): breadcrumb di halaman Penelitian & Pengabdian (modern)
-- **fase1** [9b833df8](https://github.com/emoajib/SIM-LPPM/commit/9b833df82ef92db55c19627c27414458196bc64c) — feat(fase1): rate limit API proposals + health check (sudah ada)
-- **fase1** [40047d50](https://github.com/emoajib/SIM-LPPM/commit/40047d50fefd11f2eea9f885c58b787a7da5d760) — feat(fase1): konversi Pengabdian sub-modul (Perbaikan/Laporan/Realisasi) ke React
 
 ## Perbaikan
 
+- **kepala-lppm** [197c5774](https://github.com/emoajib/SIM-LPPM/commit/197c5774c73f4fe1c9ddf80e0b3cdcd94fcabe31) — fix(kepala-lppm): keputusan atas usulan REJECTED rekomendasi reviewer [BC-25]
+- **media** [e0364cd1](https://github.com/emoajib/SIM-LPPM/commit/e0364cd1fa11a8ad9388fe4b19c39d46164f2b0c) — fix(media): path media immutable berbasis model_id [BC-24]
+- **settings** [8443e9e2](https://github.com/emoajib/SIM-LPPM/commit/8443e9e27c12cdb3a7cb01524b088536b90e2f51) — fix(settings): hapus blok modal dua-factor yang mengacu $modalConfig [BC-23]
+- **workflow** [7b3cb27b](https://github.com/emoajib/SIM-LPPM/commit/7b3cb27b7cc949a909437bb542e45044e6624c0b) — fix(workflow): persetujuan final Kepala LPPM pasca-review tanpa review ulang
+- **deps** [7616a367](https://github.com/emoajib/SIM-LPPM/commit/7616a367b3f35d8f7df33d8165f6bcdd4ac6abb6) — fix(deps): perbarui guzzle dan medialibrary terdampak advisory 2026-12-17
+- **deploy** [f3594573](https://github.com/emoajib/SIM-LPPM/commit/f3594573fc14e4b83c49dc4b45fa2a35727f691f) — fix(deploy): preflight git sebelum maintenance di update_production.sh
+- **deps** [cb903c32](https://github.com/emoajib/SIM-LPPM/commit/cb903c3283b715451db2464892ef1620666c744a) — fix(deps): perbarui komponen Symfony terdampak advisory keamanan 2026-12-16
+- **ci** [dd548c25](https://github.com/emoajib/SIM-LPPM/commit/dd548c25cfd59df10a57ce66c66239358b7380e6) — fix(ci): selaraskan urutan kolom proposals dengan kolom anggaran baru
+- **security** [094555c6](https://github.com/emoajib/SIM-LPPM/commit/094555c6a325f1d3a9f76db64f45d70aa3a346f8) — fix(security): hardening kredensial, 2FA, header, dan batas unggah [BC-20][BC-21]
+- **security** [ef9e255a](https://github.com/emoajib/SIM-LPPM/commit/ef9e255a5a1d89c395911d125da8c6cbff9c96c8) — fix(security): tutup installer publik pada aplikasi terpasang [BC-19]
+- [c5d3d1a8](https://github.com/emoajib/SIM-LPPM/commit/c5d3d1a8374513eace8dd238763e4465f2627a87) — fix: improve profile form accessibility and autocomplete
+- [54f616a9](https://github.com/emoajib/SIM-LPPM/commit/54f616a92ce7ac1f829a26270ed173abf9f23c7c) — fix: improve login form accessibility and password manager support
+- [d603c7cb](https://github.com/emoajib/SIM-LPPM/commit/d603c7cbdc4803de4c19c77e5a9fe12a05f32130) — fix: improve dark mode typography contrast
+- [93c587a1](https://github.com/emoajib/SIM-LPPM/commit/93c587a19ff6a1ecbf9f061e48aef6e47979c5e9) — fix: improve dark mode contrast for common components
+- [ad45f823](https://github.com/emoajib/SIM-LPPM/commit/ad45f8231639c8b7f10699dfc4f7ad5de9b4468d) — fix: make dark/light mode toggle persist and apply data-bs-theme correctly
+- [8d8b73cf](https://github.com/emoajib/SIM-LPPM/commit/8d8b73cf1003390379182bdefda22aaa1e15551d) — fix: improve header dropdown keyboard accessibility and modern contrast token
+- [90d0c997](https://github.com/emoajib/SIM-LPPM/commit/90d0c9974c1c129fe8b2ccf808b28ec689fc6c66) — fix: implement P0 UI/UX improvements (dark mode persistence, skip link, touch targets, modal focus trap)
+- [9a75625c](https://github.com/emoajib/SIM-LPPM/commit/9a75625ca189e8d2d941c677f2b20d4264f22806) — fix: perbarui penjaga BC-16 agar sesuai desain final logo navbar
+- [436ef38f](https://github.com/emoajib/SIM-LPPM/commit/436ef38fe34c045016b8c82f89fa751b4101dbe4) — fix: kartu Riwayat Tri Dharma menampilkan usulan riil (BC-18)
+- [ce34cce8](https://github.com/emoajib/SIM-LPPM/commit/ce34cce8628d73db837d32f2342bac593e6aae33) — fix: backdrop abu-abu + outline gelap kuat pada logo navbar (BC-17)
+- [b3e65f74](https://github.com/emoajib/SIM-LPPM/commit/b3e65f745ca48b6c8f96c8f8dba89942feac2f6a) — fix: pertahankan warna asli logo + outline gelap (BC-17)
+- [18a43387](https://github.com/emoajib/SIM-LPPM/commit/18a433873a5b01c01b2b646c9a9f2d50b1b19283) — fix: siluet logo navbar pada backdrop gelap (BC-17)
+- [81a73950](https://github.com/emoajib/SIM-LPPM/commit/81a73950dea64b837940ade8f8b6d8f62b8b9964) — fix: logo navbar siluet putih + gradasi backdrop (BC-17)
+- [b50b4772](https://github.com/emoajib/SIM-LPPM/commit/b50b4772a5b640f9e47b5961d5d76be75b3535e4) — fix: backdrop putih pada logo navbar tema modern (BC-16)
+- [1aad547c](https://github.com/emoajib/SIM-LPPM/commit/1aad547c449ca7143c3b039aefe1e5faa4f2e7dd) — fix: nomor urut & gulir tabel dashboard (BC-15)
+- [96d1da59](https://github.com/emoajib/SIM-LPPM/commit/96d1da59d636443b754d81d78fde0c73d214c572) — fix: maskot banner tetap default setelah upload karena berkas hanya tersimpan saat tombol Simpan Maskot diklik [BC-14]
+- [15adc43a](https://github.com/emoajib/SIM-LPPM/commit/15adc43a3f404a9bbfa3f333c0da6fb3e95ff0ed) — fix: perbaiki overflow horizontal halaman settings + maskot banner dashboard bisa diganti [BC-13]
+- [554d47cc](https://github.com/emoajib/SIM-LPPM/commit/554d47ccceff0463ff9c3dc27b26c8ab87b607fc) — fix: modal tampil di bawah header (offset dinamis) agar tidak menimpa navbar [BC-12]
+- [87abce4d](https://github.com/emoajib/SIM-LPPM/commit/87abce4d39b44934e080705f9d3af28d28768430) — fix: navbar tema modern menutupi header modal + modal Batas Anggaran scrollable [BC-12]
+- [5d484ff8](https://github.com/emoajib/SIM-LPPM/commit/5d484ff8e4a229f8fb85200221dfc8c820b5404d) — fix: modal tertutup backdrop (stacking context .page-body/.card) [BC-11]
 - [f3d91416](https://github.com/emoajib/SIM-LPPM/commit/f3d914160988b7510cf2d03c39e39b4faf3fa353) — fix: pagu per-skema bisa diedit, tolak amandemen RAB, dashboard semua tipe [BC-10]
 - **verifikasi-luaran** [15a140d8](https://github.com/emoajib/SIM-LPPM/commit/15a140d8182fdf8e8be6863608eda8439f9d9084) — fix(verifikasi-luaran): hide module tab bar in classic theme
 - **modern** [7d0dce4d](https://github.com/emoajib/SIM-LPPM/commit/7d0dce4d30c687a2ff9ab0457780b6420c336501) — fix(modern): re-mount React on wire:navigate (SPA navigation)
@@ -127,29 +139,25 @@
 - **modern** [9c34460e](https://github.com/emoajib/SIM-LPPM/commit/9c34460e07c5cf696bdd2bea6236133dfaaf74cc) — fix(modern): restore stable header persist + Blade fallback for navbar menu
 - **modern** [6ac75b36](https://github.com/emoajib/SIM-LPPM/commit/6ac75b36cf2a3ca9d71ca9565a7aa75608e9bc70) — fix(modern): ensure navbar menu never disappears (dynamic persist key + cache invalidate + fallback + css)
 - **modern** [cc30520e](https://github.com/emoajib/SIM-LPPM/commit/cc30520e87a8295d7c6638c447a00d524f8b5fa0) — fix(modern): disable menu collapse to 'Lainnya' so all navbar items stay visible
-- **modern** [46d95d3a](https://github.com/emoajib/SIM-LPPM/commit/46d95d3a1ed8434734dada43c3f5488a4cc8223f) — fix(modern): make Penelitian & Pengabdian single links (like Surat module)
-- **modern** [c577980a](https://github.com/emoajib/SIM-LPPM/commit/c577980a527f94f4c6f424d449e0f241efc739e6) — fix(modern): remove duplicate heavy Blade eligible button; use fast React button (API)
-- **modern** [383ff74a](https://github.com/emoajib/SIM-LPPM/commit/383ff74ae96854152c231c6573b582a6fa3b7aae) — fix(modern): keep navbar dropdowns uniform + render eligible button in modern layout
-- [b7e5c311](https://github.com/emoajib/SIM-LPPM/commit/b7e5c311754c9e5f246772094c87c925cb83d3da) — fix: restore modern theme layout for proposal index pages
-- [54d51a00](https://github.com/emoajib/SIM-LPPM/commit/54d51a001bae1f7420cd38cb062fb730329ba544) — fix: render proposal index via Blade in modern theme (React mount unreliable)
-- [820f900a](https://github.com/emoajib/SIM-LPPM/commit/820f900a0074b50142141dbc728d0492296107da) — fix: reset password generate random + kirim email
-- [752bb5fd](https://github.com/emoajib/SIM-LPPM/commit/752bb5fd37ecb82d732be9809c7b4bc679dcaf52) — fix: restore modern theme navbar layout, PHPStan/Pint cleanup
-- **api** [c1c668dd](https://github.com/emoajib/SIM-LPPM/commit/c1c668dd5296942ed09b8f5d5d13e146264459c0) — fix(api): reviewer murni hanya lihat proposal yang di-assign (Fase 1.2)
-- **api** [147745e6](https://github.com/emoajib/SIM-LPPM/commit/147745e676ac253ff69b0534da3081aa6e09fe9d) — fix(api): scoping dekan per fakultas di ModernProposalController (Fase 1)
-- [5baa608f](https://github.com/emoajib/SIM-LPPM/commit/5baa608f18dd94c811f29f03dc575f462cb3b1f7) — fix: gunakan identity_id (bukan nidn) untuk tampilan NIDN di dashboard dan ekspor
-- [3a3f3f5e](https://github.com/emoajib/SIM-LPPM/commit/3a3f3f5e2eed11dec352a980f35e03a14b5474e6) — fix: pindahkan breadcrumb partial ke dalam root div (hindari MultipleRootElementsDetectedException)
-- [66b437ea](https://github.com/emoajib/SIM-LPPM/commit/66b437ea7e322da5d8cc1b0bdbb40c667ef4fc88) — fix: perbaiki 3 bug ReferenceError di theme modern (React + infographic)
-- [7d1c251f](https://github.com/emoajib/SIM-LPPM/commit/7d1c251ff17f253733e0c98db07e938ca713711b) — fix: robust mount React (DOMContentLoaded + fallback message)
-- [7d593b03](https://github.com/emoajib/SIM-LPPM/commit/7d593b032a3cf0ebcb5087fd434cc6c1254b422b) — fix: disable wire:navigate untuk modul modern (hindari blank)
-- [03024c47](https://github.com/emoajib/SIM-LPPM/commit/03024c479b7b9e12230a1af4da602ff45a364f83) — fix: Verifikasi Luaran jadi link (hindari blank iframe), tetap di tab bar
-- [5178ebbe](https://github.com/emoajib/SIM-LPPM/commit/5178ebbe080d983c449dd6cdb503caeec29ec627) — fix: gate module-tabs partial ke theme modern only (classic untouched)
-
-## Performa
-
-- [17e78146](https://github.com/emoajib/SIM-LPPM/commit/17e78146b1fd45afd14c6595360d087b5b29dad7) — perf: cache eligibility & schedule status (60s) to speed up Info Eligibilitas
 
 ## Lainnya
 
+- **settings** [2e7e1377](https://github.com/emoajib/SIM-LPPM/commit/2e7e13774b9ec144f43565e4c8286d47af660b91) — refactor(settings): bersihkan properti dead code di komponen TwoFactor [BC-23]
+- [60d3ee32](https://github.com/emoajib/SIM-LPPM/commit/60d3ee3224051778a80a218c5a4a1234fcb458b4) — docs: fix observability verification command and REJECTED label
+- [894c30cf](https://github.com/emoajib/SIM-LPPM/commit/894c30cfbce4d9dc6d01955889faa0ca3edad503) — docs: add observability verification commands to AGENTS.md
+- [745a769a](https://github.com/emoajib/SIM-LPPM/commit/745a769af61c8e06a9c97f23eaf74b0095438c01) — docs: integrate corrected project guidelines into AGENTS.md
+- [32775d6a](https://github.com/emoajib/SIM-LPPM/commit/32775d6a423bd8bb94d3a2ff5bdd28b07ac00068) — [BC-22] Tambah filter status/fakultas/prodi/rekomendasi di Laporan Reviewer
+- [93e54879](https://github.com/emoajib/SIM-LPPM/commit/93e54879c65ed77e7c2377c5ee2efc14d0db6f22) — [BC-22] Lengkapi kartu jendela revisi dan matriks test S1-S10
+- [8553a9f4](https://github.com/emoajib/SIM-LPPM/commit/8553a9f47874fa4db7c63399928f8fa943519b16) — docs: catat BC-22 (rekomendasi reviewer = wajib revisi + Rekap Rektor) di status proyek
+- [6efd89a9](https://github.com/emoajib/SIM-LPPM/commit/6efd89a992ceb6e6fa28356a145b973d317ac04b) — [BC-22] Rekomendasi ditolak reviewer = wajib revisi, pemulihan historis, Rekap Rektor
+- **deps** [993a6209](https://github.com/emoajib/SIM-LPPM/commit/993a6209439c2380f2729379ad9bda6d843e28d0) — chore(deps): update dependensi produksi dan aktifkan gerbang audit
+- [88bb5297](https://github.com/emoajib/SIM-LPPM/commit/88bb5297f685da6e936792cdfb84785feb6c6a77) — refactor: remove decorative gradient background from login page
+- [3068c7f0](https://github.com/emoajib/SIM-LPPM/commit/3068c7f03cca4d0af9f8c70e09b1d36b7770f2ce) — test: add accessibility smoke tests
+- [7ba5df84](https://github.com/emoajib/SIM-LPPM/commit/7ba5df843ed5d30465434ad153861edb9d964037) — refactor: replace hardcoded modern theme colors with CSS tokens
+- [cb7e8772](https://github.com/emoajib/SIM-LPPM/commit/cb7e87721679bf8314bc8db8be542f09e01bb1cb) — docs: restore gap analysis and append UI/UX audit section
+- [4b3eab9f](https://github.com/emoajib/SIM-LPPM/commit/4b3eab9f022f0d884e68fd97d137c07040cdaf40) — docs: perbarui jumlah test (926 passed)
+- [f51ab6ae](https://github.com/emoajib/SIM-LPPM/commit/f51ab6ae1e6d5dd88b4e3b00c9e97cdb0bb3068b) — docs: perbarui status proyek (BC-13, BC-14, avatar per gender, maskot size)
+- **history** [234ada39](https://github.com/emoajib/SIM-LPPM/commit/234ada3940b67e36edcb1900616f165f69097a9e) — chore(history): rebuild changelog dan codebase map pasca f3d91416
 - **settings** [13ee48ae](https://github.com/emoajib/SIM-LPPM/commit/13ee48ae5a8ed1c6d4e0ecf7ea935aaa61d6d94b) — ui(settings): change action button color to purple (emerald toggle stays green)
 - **feature-flags,captcha** [d814dbb1](https://github.com/emoajib/SIM-LPPM/commit/d814dbb1ea04f72087b14f4ad901be1f08bb2f10) — ui(feature-flags,captcha): change toggle on-state color to green (emerald)
 - **feature-flags,captcha** [834d4853](https://github.com/emoajib/SIM-LPPM/commit/834d4853e97b04dc079915208de0b45eb41d4359) — ui(feature-flags,captcha): improve toggle contrast (darker track + border + knob shadow)
@@ -203,14 +211,3 @@
 - [b461f22c](https://github.com/emoajib/SIM-LPPM/commit/b461f22c5b4c585d69423b4b3366a84e92139c7f) — revert: remove 'dashboard' from modernPageMap
 - **theme** [40e2d889](https://github.com/emoajib/SIM-LPPM/commit/40e2d889385f06e1e30984d0fed803363f53900f) — test(theme): guard classic theme against modern bundle regression
 - [292b690f](https://github.com/emoajib/SIM-LPPM/commit/292b690f7662356d0838f5635c98741d6518c01d) — chore: remove debug test file
-- [56314734](https://github.com/emoajib/SIM-LPPM/commit/563147345c3c07efe5abe3f9f78d4840f83c237a) — test: add theme switch smoke tests (modern/classic)
-- [f7b2c48f](https://github.com/emoajib/SIM-LPPM/commit/f7b2c48fc074c45c9767f421205cd2d01615ffa4) — chore: update dependencies (composer audit clean)
-- [01d1dad0](https://github.com/emoajib/SIM-LPPM/commit/01d1dad0e57acb65bc7d0a3da4791289f1294904) — test: adjust outdated assertions for eligibility & report monitoring (UI refactor)
-- **modern** [074e6103](https://github.com/emoajib/SIM-LPPM/commit/074e610391d522786aaf79fbd47534d4b5a7e3ae) — chore(modern): commit komponen reusable yang tertinggal (Button, Pagination, Skeleton) + bundle
-- **modern** [83f10741](https://github.com/emoajib/SIM-LPPM/commit/83f10741767314ebd1c5495d524f402181d2d9f3) — refactor(modern): adopsi komponen reusable di ProposalsIndex
-- [e34e7bb4](https://github.com/emoajib/SIM-LPPM/commit/e34e7bb4407803941db6614306ce22a644df12fa) — chore: remove obsolete modern bundle
-- [27d6be5b](https://github.com/emoajib/SIM-LPPM/commit/27d6be5bae3b2e0199d576535a518299b43b4d07) — style: rapikan CSS layout halaman kepala-lppm/persetujuan-surat
-- [55b2a05e](https://github.com/emoajib/SIM-LPPM/commit/55b2a05e31b2951d0e86ec59b685667c56f6a31c) — style: rapikan CSS layout halaman admin-lppm/persuratan (tab scroll, sticky header, empty state)
-- [7ce4df1e](https://github.com/emoajib/SIM-LPPM/commit/7ce4df1e847f296cd221cfad27ba6cdaa1362f07) — build: rebuild Vite assets with modern theme bug fixes
-- [7a343895](https://github.com/emoajib/SIM-LPPM/commit/7a343895eaa191c153691c8d01bfc2c671f8adb9) — refactor: konsolidasi modernPageMap (single source) + hapus debug log
-- [43a2aed5](https://github.com/emoajib/SIM-LPPM/commit/43a2aed583287af04a432db53fbeabe0fe800094) — debug: logging mountModern + re-render on navigate

@@ -2,7 +2,7 @@
 
 > Dihasilkan oleh `php artisan codebase:map`. **Jangan edit manual** —
 > jalankan ulang perintahnya setelah menambah route/komponen/test.
-> Dibuat: 2026-11-18
+> Dibuat: 2026-12-18
 
 ## Halaman modern (React)
 
@@ -33,39 +33,39 @@
 
 | Prefix | Jumlah route |
 |---|---|
-| `research` | 36 |
-| `community-service` | 33 |
+| `research` | 37 |
+| `community-service` | 34 |
 | `settings` | 21 |
 | `api` | 19 |
-| `admin-lppm` | 17 |
-| `admin` | 10 |
+| `admin-lppm` | 18 |
+| `admin` | 12 |
+| `user` | 11 |
 | `flux` | 9 |
-| `livewire-a7760ddc` | 9 |
+| `livewire-5a77fa5f` | 9 |
 | `users` | 7 |
 | `kepala-lppm` | 7 |
-| `_debugbar` | 6 |
-| `user` | 4 |
+| `reports` | 4 |
 | `review` | 4 |
 | `laporan-penelitian` | 3 |
 | `laporan-pkm` | 3 |
 | `laporan-luaran` | 3 |
 | `laporan-mitra` | 3 |
-| `reports` | 3 |
 | `export-sinta` | 3 |
 | `dekan` | 3 |
 | `dosen` | 3 |
 | `verify` | 3 |
 | `login` | 2 |
+| `two-factor-challenge` | 2 |
 | `captcha` | 2 |
 | `laporan-monev` | 2 |
 | `iku` | 2 |
 | `kaprodi` | 2 |
 | `letters` | 2 |
+| `theme` | 2 |
 | `proposals` | 2 |
 | `financial-reports` | 2 |
 | `monev` | 2 |
 | `verify-email` | 2 |
-| `two-factor-challenge` | 2 |
 | `storage` | 2 |
 | `_boost` | 1 |
 | `logout` | 1 |
@@ -80,7 +80,6 @@
 | `livewire` | 1 |
 | `notifications` | 1 |
 | `role` | 1 |
-| `theme` | 1 |
 | `reviewers` | 1 |
 | `daily-notes` | 1 |
 | `media` | 1 |
@@ -102,7 +101,7 @@
 - `app/Livewire` (1): `Dashboard.php`
 - `app/Livewire/Abstracts` (4): `ProposalCreate.php`, `ProposalIndex.php`, `ProposalShow.php`, `ReportIndex.php`
 - `app/Livewire/Actions` (7): `ApproveProposalAction.php`, `AssignReviewersAction.php`, `CompleteReviewAction.php`, `DekanApprovalAction.php`, `Logout.php`, `RequestReReviewAction.php`, `SubmitProposalAction.php`
-- `app/Livewire/Admin` (1): `EligibilityDashboard.php`
+- `app/Livewire/Admin` (3): `CorrectAcademicPeriod.php`, `EligibilityDashboard.php`, `RejectedReviewRecovery.php`
 - `app/Livewire/Admin/Archive` (1): `ManageArchives.php`
 - `app/Livewire/AdminLppm` (7): `ExportSinta.php`, `NotificationLog.php`, `ReportApproval.php`, `ReviewMonitoring.php`, `ReviewerAssignment.php`, `ReviewerWorkload.php`, `SyncSinta.php`
 - `app/Livewire/AdminLppm/Letter` (1): `Dashboard.php`
@@ -134,7 +133,7 @@
 - `app/Livewire/Notifications` (2): `NotificationCenter.php`, `NotificationDropdown.php`
 - `app/Livewire/Proposals` (1): `ProposalActivityTimeline.php`
 - `app/Livewire/Rektor` (1): `MonevDashboard.php`
-- `app/Livewire/Reports` (9): `AbstractInstitutionalReport.php`, `CommunityService.php`, `IkuReport.php`, `InstitutionalReportMonitoring.php`, `MonevReport.php`, `OutputReports.php`, `PartnerCollaboration.php`, `Research.php`, `ReviewerReport.php`
+- `app/Livewire/Reports` (10): `AbstractInstitutionalReport.php`, `CommunityService.php`, `IkuReport.php`, `InstitutionalReportMonitoring.php`, `MonevReport.php`, `OutputReports.php`, `PartnerCollaboration.php`, `RektorRecap.php`, `Research.php`, `ReviewerReport.php`
 - `app/Livewire/Research/DailyNote` (2): `Index.php`, `Show.php`
 - `app/Livewire/Research/FinalReport` (2): `Index.php`, `Show.php`
 - `app/Livewire/Research/Proposal` (13): `ApprovalButton.php`, `Create.php`, `Edit.php`, `Index.php`, `KepalaLppmFinalDecision.php`, `KepalaLppmInitialApproval.php`, `ReviewerAssignment.php`, `ReviewerForm.php`, `Show.php`, `SubmitButton.php`, `TeamMemberForm.php`, `TeamMemberInvitation.php`, `TeamMemberInvitations.php`
@@ -162,7 +161,7 @@
 | Folder | Jumlah file |
 |---|---|
 | `.` | 2 |
-| `Feature` | 52 |
+| `Feature` | 59 |
 | `Feature/Admin` | 1 |
 | `Feature/AdminLppm` | 1 |
 | `Feature/Api` | 7 |
@@ -178,18 +177,18 @@
 | `Feature/Livewire/Research/Proposal/Components` | 1 |
 | `Feature/Menu` | 1 |
 | `Feature/Observability` | 1 |
-| `Feature/Regression` | 3 |
+| `Feature/Regression` | 18 |
 | `Feature/Reports` | 2 |
-| `Feature/Security` | 7 |
+| `Feature/Security` | 8 |
 | `Feature/Services` | 1 |
-| `Feature/Settings` | 14 |
+| `Feature/Settings` | 16 |
 | `Feature/Theme` | 9 |
 | `Support` | 1 |
 | `Unit` | 3 |
 | `Unit/Commands` | 1 |
 | `Unit/Migrations` | 1 |
 | `Unit/Services` | 1 |
-| `e2e` | 1 |
+| `e2e` | 2 |
 
 ## Kelas bug (registry regresi)
 
@@ -203,6 +202,21 @@
 - `BC-08-workflow-dead-end.md`
 - `BC-09-ai-copy-artifact.md`
 - `BC-10-pagu-anggaran-per-skema-tidak-bisa-dieditdisimpan-modal-tamp.md`
+- `BC-11-modal-terbuka-tetapi-tidak-bisa-diklikdiedit-backdrop-menutu.md`
+- `BC-12-navbar-tema-modern-menutupi-header-modal.md`
+- `BC-13-utility-tailwind-kalah-dari-tabler-grid-unlayered-sehingga-g.md`
+- `BC-14-maskot-banner-tidak-berubah-setelah-upload-karena-berkas-han.md`
+- `BC-15-nomor-urut-tabel-daftar-usulan-terdaftar-melompat-35678-sete.md`
+- `BC-16-logo-navbar-tidak-kontras-dengan-background-gradasi-biru-gel.md`
+- `BC-17-logo-navbar-tidak-siluet-dan-terlalu-kecil-di-tema-modern.md`
+- `BC-18-kartu-riwayat-tri-dharma-terakhir-di-dashboard-modern-hanya-.md`
+- `BC-19-installer-publik-install-dapat-diakses-tanpa-login-pada-apli.md`
+- `BC-20-akun-hasil-import-dibuat-dengan-password-default-yang-diketa.md`
+- `BC-21-login-mengautentikasi-sesi-sebelum-tantangan-2fa-selesai-bug.md`
+- `BC-22-usulan-rejected-reviewer-terminal-padahal-aturan-kampus-teta.md`
+- `BC-23-undefined-variable-modalconfig-view-two-factorbladephp.md`
+- `BC-24-media-not-found-padahal-file-ada-folder-path-berubah-saat-na.md`
+- `BC-25-kepala-lppm-tidak-bisa-memutuskan-usulan-rejected-rekomendas.md`
 
 ## Dokumen acuan
 

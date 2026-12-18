@@ -542,6 +542,13 @@ Template PR: `.github/pull_request_template.md`.
 - Penjaga: `tests/Feature/Regression/BC22Test.php`, `tests/Feature/RejectedReviewRecoveryTest.php`, `tests/Feature/RektorRecapTest.php`; registry `docs/regressions/BC-22-*.md`; sosialisasi `docs/plans/bc22-sosialisasi-reviewer-dosen.md`.
 - Commit `6efd89a9`; CI (Test & Code Quality, MySQL, PostgreSQL, Security Audit) hijau; suite 974 passed, 6 skipped.
 
+### Selesai 2026-12-18 (BC-24 path media immutable; BC-25 keputusan Kepala atas REJECTED reviewer; deploy gabungan)
+- BC-24 — 29 record media tercatat NOT FOUND padahal file ada: folder dibangun dari `identity_id` + slug nama user yang mutable. Fase 1 pemulihan produksi: 27 file dipindahkan ke folder aktifnya (copy terverifikasi `cmp`, folder lama dibersihkan), 1 avatar dipulihkan dari salinan identik, 1 record logo yatim dihapus (fallback `public/logo.png`). Fix permanen: `CustomPathGenerator` memakai `{collection}/{model_id}/{media_id}`; `media:migrate-paths` menemukan file di folder lama/relocated via `MediaPathResolver`, menyalin isi direktori (termasuk `conversions/`), memverifikasi ukuran, menghapus sumber — idempotent. Penjaga: `tests/Feature/Regression/BC24Test.php`; registry `docs/regressions/BC-24-*.md`.
+- BC-25 — Kepala LPPM tidak dapat memutuskan usulan `REJECTED` rekomendasi reviewer: daftar persetujuan akhir kini tiga antrean (`APPROVED` semua-reviewer-approved, `REVISION_SUBMITTED`, `REJECTED` reviewer-origin) dan persetujuan awal tidak lagi memuat semua-approved. Policy `decideReviewerRejected` (eligibility reviewer-origin bersama `reopenRejectedToRevision`) + `DecideRejectedProposalAction`: kembalikan untuk perbaikan (`REVISION_NEEDED`, catatan ≥10 karakter) atau tolak final tercatat (log pejabat menutup recovery); tidak ada setujui langsung ke `COMPLETED` dari `REJECTED`. Paritas modern penuh (flag `can_decide_rejected`, branch `decide` API, modal React), `hasRole()`→`activeHasRole()` di komponen final-decision. Penjaga: `tests/Feature/Regression/BC25Test.php`.
+- BC-23 (17 Des, sudah ter-deploy sebelumnya): blok modal two-factor `$modalConfig` dihapus + dead code `TwoFactor` dibersihkan (`8443e9e2`, `2e7e1377`).
+- Deploy produksi gabungan 18 Des via `update_production.sh`: `2e7e1377` → `197c5774`, snapshot DB pra-migrasi, migrasi path media **776 dipindah / 0 tidak ditemukan / 0 error**, `missing count: 0` terverifikasi independen, smoke 6/6, checklist keamanan hijau (satu ⚠️ log = entry 403 kedaluwarsa 17 Des; grep 18 Des kosong). Catatan: `docs/plans/fase9-deploy-record.md`.
+- Commit: `e0364cd1` (BC-24), `197c5774` (BC-25); CI (Test & Code Quality, MySQL, PostgreSQL, Security Audit) hijau; suite 1014 passed, 6 skipped.
+
 ### In Progress
 - *(none)*
 
