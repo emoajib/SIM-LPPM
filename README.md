@@ -41,9 +41,9 @@ Platform manajemen siklus hidup penelitian dan pengabdian masyarakat: dari penga
 |----------|-----------|
 | **Bahasa** | PHP 8.4 |
 | **Framework** | Laravel 12 (Livewire Starter Kit) |
-| **UI Framework** | Livewire 3 + Flux 2.1 (Tabler wrapper) |
-| **Frontend** | Alpine.js, Bootstrap 5, Tabler UI |
-| **Database** | PostgreSQL 16 (prod), SQLite (test) |
+| **UI Framework** | Livewire 4 + Flux 2 (Tabler wrapper), React 19 (tema modern terbatas) |
+| **Frontend** | Alpine.js, Bootstrap 5, Tabler UI, Tailwind CSS (tema modern) |
+| **Database** | MySQL/MariaDB (prod), PostgreSQL & MySQL (CI), SQLite in-memory (test) |
 | **Auth** | Laravel Fortify (login, 2FA, password reset) |
 | **PDF** | barryvdh/laravel-dompdf, setasign/fpdf + fpdi |
 | **File** | Spatie Media Library 11 |
@@ -54,12 +54,12 @@ Platform manajemen siklus hidup penelitian dan pengabdian masyarakat: dari penga
 ### Development & CI
 | Komponen | Teknologi |
 |----------|-----------|
-| **Testing** | PHPUnit (228 test, 13 skipped) |
+| **Testing** | Pest v4 (1014 passed, 6 skipped — 18 Des 2026) |
 | **Code Style** | Laravel Pint (PSR-12) |
-| **Static Analysis** | PHPStan level 4 (max) |
-| **CI/CD** | GitHub Actions (Test & Code Quality, Security Audit, Deploy manual) |
-| **Build** | Vite 7 + Bun |
-| **Package Manager** | Composer + Bun |
+| **Static Analysis** | PHPStan/Larastan level 5 (0 error) |
+| **CI/CD** | GitHub Actions (Test & Code Quality, MySQL, PostgreSQL, Security Audit, Deploy manual) |
+| **Build** | Vite + npm (Bun hanya bila toolchain konsisten) |
+| **Package Manager** | Composer + npm |
 
 ---
 
@@ -70,6 +70,7 @@ sim-lppm-itsnu-main/
 ├── app/
 │   ├── Actions/              # Workflow action classes (single-responsibility)
 │   │   ├── Kaprodi/          # Kaprodi approval actions
+│   │   ├── Proposal/         # CorrectAcademicPeriod, DecideRejectedProposalAction (BC-25)
 │   │   └── SubmitProposalAction.php, ApproveProposalAction.php
 │   ├── Enums/                # Status enums (ProposalStatus, ReportStatus, etc.)
 │   ├── Http/
@@ -91,7 +92,7 @@ sim-lppm-itsnu-main/
 │   ├── livewire/             # Livewire blade components
 │   └── pdf/                  # PDF export templates
 ├── routes/
-│   └── web.php               # All routes (496 lines)
+│   └── web.php               # Semua route aplikasi (klasik, modern, API v1)
 └── tests/
     └── Feature/              # Feature tests (ProposalWorkflow, ReportWorkflow, etc.)
 ```
@@ -140,14 +141,14 @@ sim-lppm-itsnu-main/
 | **Beban Kerja** | ReviewerWorkload — monitoring jumlah review per reviewer |
 | **Review Rounds** | Multiple review rounds per proposal |
 | **Scoring** | Nilai per aspek (metodologi, kebaruan, dampak, dll) |
-| **Recommendation** | Disetujui / Revisi / Ditolak |
+| **Recommendation** | Disetujui / Revisi / Ditolak — sejak BC-22, *rejected* dari reviewer berarti **wajib perbaikan**, bukan veto final (flag `reviewer_reject_as_revision`, default ON); keputusan akhir tetap di Kepala LPPM |
 | **File Upload** | Reviewer upload file review |
 | **Monitoring** | ReviewMonitoring — admin lihat progress review |
 
 ### 5. Perbaikan Usulan (Revision Flow)
 | Fitur | Detail |
 |-------|--------|
-| **Trigger** | Kepala LPPM meminta revisi (REVISION_NEEDED) |
+| **Trigger** | Rekomendasi reviewer *revision_needed/rejected* (BC-22), keputusan Kepala LPPM *Kembalikan untuk Perbaikan* (termasuk atas usulan REJECTED legacy, BC-25), atau keputusan *Perbaikan Lanjutan* di persetujuan akhir → REVISION_NEEDED |
 | **Submit Revision** | Dosen perbaiki proposal, submit ulang -> REVISION_SUBMITTED |
 | **Review Revisi** | Kepala LPPM tinjau hasil revisi |
 | **Decisions** | Setujui (COMPLETED) / Minta revisi lagi / Tolak |
@@ -238,43 +239,36 @@ sim-lppm-itsnu-main/
 
 ```
 DRAFT
-  |  Dosen isi proposal, tambah tim, RAB, luaran
+  |  Dosen isi usulan, tambah tim, RAB, luaran (+ mitra untuk PKM)
   v
 SUBMITTED
   |
-  +-- [Kaprodi ON] -> Kaprodi validasi roadmap
+  +-- [flag ON] Kaprodi validasi roadmap
   |
   v
-APPROVED (Dekan)
-  |
-  +-- [Admin LPPM] -> Assign reviewer
-  |
+APPROVED (Disetujui Dekan)
+  |  Kepala LPPM: Persetujuan Awal (/kepala-lppm/persetujuan-awal)
   v
-WAITING_REVIEWER -> UNDER_REVIEW
-  |  Reviewer memberikan nilai & rekomendasi
-  v
-REVIEWED
-  |
-  +-- COMPLETED ---------------------> (barcode Kepala LPPM muncul)
-  |                                         |
-  |                                         v
-  |                                    CATATAN HARIAN
-  |                                    (dosen isi -> sign -> LPPM approve)
-  |                                         |
-  |                                         v
-  |                                    LAPORAN AKHIR
-  |                                    DRAFT -> SUBMITTED -> DEKAN -> LPPM
-  |
-  +-- REJECTED (selesai)
-  |
-  +-- REVISION_NEEDED
-        |  Dosen perbaiki proposal via Perbaikan Usulan
-        v
-      REVISION_SUBMITTED <-- submit ulang (skip kaprodi/eligibility)
-        |
-        +-- COMPLETED --------> barcode LPPM muncul
-        +-- REVISION_NEEDED lagi (dosen perbaiki lagi)
-        +-- REJECTED
+WAITING_REVIEWER --(Admin LPPM tugaskan reviewer, deadline 14 hari)--> UNDER_REVIEW
+  |  Reviewer menilai dan memberi rekomendasi
+  ├─(semua approved)──────> APPROVED (pasca-review)
+  │                          └─> Kepala LPPM: Persetujuan Akhir ──> COMPLETED
+  └─(ada revision/rejected, BC-22)─> REVISION_NEEDED
+                                        | Dosen memperbaiki di Perbaikan Usulan
+                                        v
+                                      REVISION_SUBMITTED
+                                        └─> Kepala LPPM: Persetujuan Akhir
+                                              ├─ Setujui ──────────> COMPLETED
+                                              ├─ Perbaikan lanjutan─> REVISION_NEEDED
+                                              └─ Tolak ────────────> REJECTED (final, oleh pejabat)
+COMPLETED
+  └─> CATATAN HARIAN / LOGBOOK (dosen isi -> sign -> LPPM approve)
+        └─> LAPORAN AKHIR: DRAFT -> SUBMITTED -> Dekan -> Kepala LPPM (Report Approval)
+            └─> Persetujuan Keuangan / LPJ
+
+REJECTED legacy (rekomendasi reviewer, pre-BC-22 / flag OFF)
+  └─> antrean Persetujuan Akhir Kepala LPPM (BC-25):
+        Kembalikan untuk Perbaikan -> REVISION_NEEDED | Tolak Final (tercatat)
 ```
 
 ### Alur Revision (Baru)
@@ -287,7 +281,7 @@ Sesudah: `REVISION_NEEDED -> REVISION_SUBMITTED` (langsung ke Kepala LPPM, tidak
 
 ## Status Machine
 
-### ProposalStatus (10 status + 1 new)
+### ProposalStatus (11 status)
 
 ```
 DRAFT -> SUBMITTED
@@ -295,13 +289,17 @@ SUBMITTED -> APPROVED | NEED_ASSIGNMENT | REJECTED
 NEED_ASSIGNMENT -> SUBMITTED (resubmit)
 APPROVED -> WAITING_REVIEWER | UNDER_REVIEW | REJECTED
 WAITING_REVIEWER -> UNDER_REVIEW
-UNDER_REVIEW -> REVIEWED
+UNDER_REVIEW -> REVIEWED | REVISION_NEEDED
 REVIEWED -> COMPLETED | REVISION_NEEDED | REJECTED
-REVISION_NEEDED -> REVISION_SUBMITTED        <- BARU
+REVISION_NEEDED -> REVISION_SUBMITTED
 REVISION_SUBMITTED -> COMPLETED | REVISION_NEEDED | REJECTED
 COMPLETED -> (final)
-REJECTED -> (final)
+REJECTED -> REVISION_NEEDED (pemulihan reviewer-origin: BC-22/BC-25)
 ```
+
+Catatan penyelesaian review (`CompleteReviewAction`, BC-22): semua rekomendasi
+`approved` → `APPROVED`; selain itu → `REVISION_NEEDED`. Status `REVIEWED` hanya
+singgah sesaat/legacy — alur aktif tidak berhenti di sana.
 
 ### ReportStatus
 ```
@@ -314,7 +312,7 @@ PENDING -> COMPLETED
 ```
 
 ### Final States
-- **Proposal**: `COMPLETED`, `REJECTED`
+- **Proposal**: `COMPLETED` saja — `REJECTED` bukan final (`isFinal()` hanya true untuk COMPLETED) karena penolakan reviewer dapat dibuka kembali untuk perbaikan (BC-22/BC-25)
 - **Report**: `APPROVED`
 
 ### Editable States (by dosen)
@@ -384,6 +382,7 @@ Permission modules (diatur via feature flags):
 | `feature_persuratan_active` | false | Aktifkan modul Persuratan |
 | `feature_persuratan_with_proposal` | false | Surat hanya untuk proposal aktif |
 | `feature_daily_note_deadline` | null | Deadline catatan harian (hari) |
+| `reviewer_reject_as_revision` | true | BC-22: rekomendasi *rejected* reviewer = wajib revisi (BUKAN veto final); OFF mengembalikan perilaku lama |
 
 Semua diatur via UI Admin -> Pengaturan -> Feature Flags.
 
@@ -482,8 +481,8 @@ Modul opsional (diaktifkan via `feature_persuratan_active`).
 ```bash
 PHP >= 8.2
 Composer >= 2.0
-PostgreSQL >= 14 (production)
-Node.js >= 20 / Bun >= 1.0
+MySQL/MariaDB (production); PostgreSQL (CI)
+Node.js >= 20 + npm (Bun hanya bila toolchain konsisten)
 ```
 
 ### Local Development Setup
@@ -500,16 +499,16 @@ composer install
 cp .env.example .env
 php artisan key:generate
 
-# 4. Database (SQLite for local)
+# 4. Database (SQLite untuk lokal; MySQL/MariaDB untuk produksi)
 # Edit .env: DB_CONNECTION=sqlite, DB_DATABASE=/full/path/to/database.sqlite
 touch database/database.sqlite
 php artisan migrate --seed
 
 # 5. Install JS dependencies
-bun install
+npm install
 
 # 6. Build assets
-bun run build
+npm run build
 
 # 7. Storage link
 php artisan storage:link
@@ -519,9 +518,7 @@ php artisan serve
 ```
 
 ### Docker (optional)
-```bash
-# Not yet available — coming soon
-```
+`docker-compose.yml` dan `Dockerfile` tersedia di root repo untuk menjalankan layanan secara container. Deploy produksi **tidak** memakai Docker — tetap satu-satunya jalur adalah `update_production.sh` di server (lihat bagian Deployment).
 
 ---
 
@@ -544,7 +541,7 @@ php artisan test --coverage
 
 ### Test Configuration
 - `phpunit.xml` — SQLite in-memory database
-- 228 tests, 13 skipped, 1 risky (baseline)
+- 1014 passed, 6 skipped, 0 failed (18 Des 2026); registry regresi 25 kelas BC terverifikasi `regression:check`
 - Key test files:
   - `tests/Feature/ProposalWorkflowTest.php` — full lifecycle
   - `tests/Feature/ProposalSignatureTest.php` — digital signatures
@@ -556,8 +553,8 @@ php artisan test --coverage
 # Code style (PSR-12)
 ./vendor/bin/pint
 
-# Static analysis (level 4 max)
-./vendor/bin/phpstan analyse --memory-limit=2G
+# Static analysis (level 5)
+./vendor/bin/phpstan analyse --level=5 --memory-limit=2G
 ```
 
 ---
@@ -565,13 +562,15 @@ php artisan test --coverage
 ## Deployment
 
 ### GitHub Actions (CI)
-3 workflows:
+4 workflows:
 
 | Workflow | Trigger | Status |
 |----------|---------|--------|
 | **Test & Code Quality** | `push` to `main` | Auto |
+| **MySQL Migration Test** | `push` to `main` | Auto |
+| **PostgreSQL CI** | `push` to `main` | Auto |
 | **Security Audit** | `push` to `main` | Auto (non-blocking) |
-| **Deploy to cPanel** | `workflow_dispatch` | Manual |
+| **Deploy to cPanel** | `workflow_dispatch` | Manual (failure = normal; deploy produksi hanya via script di bawah) |
 
 ### Manual Deploy (cPanel)
 ```bash
@@ -580,24 +579,30 @@ cd /home/simlppmi/sim-lppm
 bash update_production.sh
 ```
 
-Script `update_production.sh`:
-1. Backup (`storage/app/backup/`)
-2. `php artisan down --retry=300`
-3. `git pull origin main`
-4. `composer install --no-dev --optimize-autoloader`
-5. Preview migrations (5 detik untuk cancel)
-6. `php artisan migrate --force`
-7. `php artisan optimize:clear`
-8. `php artisan config:cache && php artisan route:cache && php artisan view:cache`
-9. Hapus PDF cache
-10. OPCache reset
-11. Permission fix
-12. Rate limiter clear
-13. `php artisan up`
+Script `update_production.sh` (satu-satunya jalur deploy; `trap` menyalakan kembali situs bila tahap mana pun gagal):
+1. Backup berkas (`storage/app/backup/`, retensi otomatis)
+2. Maintenance mode (`php artisan down`)
+3. `git pull --ff-only` (berhenti bila tree produksi kotor — tanpa checkout/clean)
+4. `composer install --no-dev --optimize-autoloader` + package discover
+5. Preview migrasi (jeda 5 detik untuk batal) → snapshot DB pra-migrasi (gagal snapshot = deploy batal) → `php artisan migrate --force`
+6. Migrasi path media idempotent (`media:migrate-paths --force`, BC-24)
+7. Cache rebuild, pembersihan PDF cache, permission hardening, OPcache, rate limiter clear
+8. Smoke test 6 URL + checklist keamanan 10 item + pencatatan `dev:record`
+9. `php artisan up`
+
+Jangan pernah `git pull` langsung di produksi. Rekor deploy: `docs/plans/fase8-deploy-record.md` (16 Nov 2026) dan `docs/plans/fase9-deploy-record.md` (18 Des 2026).
 
 ---
 
 ## Changelog
+
+> Changelog lengkap ter-generate otomatis: [`docs/CHANGELOG.md`](docs/CHANGELOG.md) (`php artisan changelog:build`). Riwayat naratif per gelombang: [`docs/Riwayat_Pengembangan_SIM-LPPM.md`](docs/Riwayat_Pengembangan_SIM-LPPM.md).
+
+### 18 Desember 2026 — BC-24 + BC-25 (ter-deploy)
+- **BC-24 Path media immutable**: folder berkas kini `{collection}/{model_id}/{media_id}` (sebelumnya dari identity_id + slug nama user yang mutable → 29 record NOT FOUND semu di produksi). `media:migrate-paths` menemukan file di folder lama via resolver dan memindahkannya terverifikasi; migrasi massal produksi: 776 file, 0 tidak ditemukan, 0 error
+- **BC-25 Keputusan Kepala LPPM atas REJECTED reviewer**: usulan rejected-rekomendasi-reviewer masuk antrean persetujuan akhir; Kepala dapat *Kembalikan untuk Perbaikan* (→ halaman perbaikan dosen) atau *Tolak Final* tercatat — origin pejabat tetap tertutup. Usulan semua-reviewer-approved juga langsung masuk persetujuan akhir. Paritas tema modern penuh (flag `can_decide_rejected` + modal React)
+- **+8 test penjaga BC-25, +2 BC-24** — suite 1014 passed, CI 4 pipeline hijau
+- Detail deploy: `docs/plans/fase9-deploy-record.md`
 
 ### 16 Juni 2026 — v2.1.0
 - **Status baru**: `REVISION_SUBMITTED` — revision tidak restart workflow
