@@ -45,6 +45,7 @@ halaman/modul baru. Tiap kelas memiliki:
 | BC-21 | Login mengautentikasi sesi sebelum tantangan 2FA selesai | `BC21Test`, validasi tanpa login di `Login` |
 | BC-22 | Usulan rejected reviewer dianggap terminal padahal aturan kampus tetap didanai setelah revisi | `BC22Test`, `RektorRecapTest`, `RejectedReviewRecoveryTest`, flag `reviewer_reject_as_revision` |
 | BC-23 | Undefined variable $modalConfig (View: two-factor.blade.php) | `BC23Test` |
+| BC-24 | Media NOT FOUND padahal file ada: folder path berubah saat nama/identity user berubah | `BC24Test`, `media:migrate-paths` (relocated search) |
 
 Detail tiap kelas: lihat file `BC-0x-*.md`.
 

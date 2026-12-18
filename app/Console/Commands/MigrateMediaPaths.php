@@ -2,7 +2,9 @@
 
 namespace App\Console\Commands;
 
+use App\Support\MediaLibrary\MediaPathResolver;
 use Illuminate\Console\Command;
+use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
@@ -13,13 +15,12 @@ class MigrateMediaPaths extends Command
                             {--dry-run : Preview saja, tidak memindahkan file}
                             {--force : Jalankan tanpa konfirmasi}';
 
-    protected $description = 'Migrasi file media dari path lama (modelslug-id8) ke path baru (NIDN-name). Aman dijalankan berulang kali.';
+    protected $description = 'Migrasi file media ke path generator saat ini ({collection}/{model_id}/{media_id}). File di folder lama (identity user / modelslug-id8) ditemukan via MediaPathResolver lalu dipindahkan. Aman dijalankan berulang kali.';
 
     public function handle(): int
     {
         // Vetted by SOSIOMEN - Manual Review Required by Senior Engineer/Manager
         $isDryRun = $this->option('dry-run');
-        $disk = Storage::disk('public');
 
         if ($isDryRun) {
             $this->warn('=== DRY RUN MODE — tidak ada file yang dipindahkan ===');
@@ -40,11 +41,15 @@ class MigrateMediaPaths extends Command
         $notFound = 0;
         $errors = 0;
 
-        Media::chunk(50, function ($batch) use ($disk, $isDryRun, &$moved, &$skipped, &$notFound, &$errors, $bar) {
+        Media::chunk(50, function ($batch) use ($isDryRun, &$moved, &$skipped, &$notFound, &$errors, $bar) {
             foreach ($batch as $media) {
                 $bar->advance();
 
                 try {
+                    $diskName = $media->disk && config("filesystems.disks.{$media->disk}")
+                        ? $media->disk
+                        : 'public';
+                    $disk = Storage::disk($diskName);
                     $newRel = $media->getPathRelativeToRoot();
 
                     // Jika file sudah ada di path baru → skip
@@ -54,12 +59,13 @@ class MigrateMediaPaths extends Command
                         continue;
                     }
 
-                    // Cari di path lama: {collection}/{modelslug}-{id8}/{media_id}/{filename}
-                    $modelSlug = Str::slug(class_basename($media->model_type));
-                    $modelId8 = is_string($media->model_id) ? substr($media->model_id, 0, 8) : $media->model_id;
-                    $oldRel = $media->collection_name.'/'.$modelSlug.'-'.$modelId8.'/'.$media->id.'/'.$media->file_name;
+                    // Cari file di lokasi lama/relocated mana pun (folder
+                    // identity user lama, fallback modelslug-id8, atau
+                    // folder lain berpola {collection}/*/{media_id}/{file}).
+                    $resolved = MediaPathResolver::resolve($media);
+                    $diskRoot = rtrim($disk->path(''), DIRECTORY_SEPARATOR);
 
-                    if (! $disk->exists($oldRel)) {
+                    if ($resolved === null || ! is_file($resolved) || ! str_starts_with($resolved, $diskRoot)) {
                         $notFound++;
                         $this->newLine();
                         $this->warn("  NOT FOUND | ID:{$media->id} | {$media->collection_name}/{$media->file_name}");
@@ -67,58 +73,67 @@ class MigrateMediaPaths extends Command
                         continue;
                     }
 
+                    $sourceRel = str_replace('\\', '/', Str::after($resolved, $diskRoot.DIRECTORY_SEPARATOR));
+                    $sourceDirRel = dirname($sourceRel);
+
+                    if ($sourceDirRel === '.' || $sourceDirRel === '') {
+                        $notFound++;
+                        $this->newLine();
+                        $this->warn("  NOT FOUND | ID:{$media->id} | {$media->collection_name}/{$media->file_name}");
+
+                        continue;
+                    }
+
+                    $destDirRel = dirname($newRel);
+
                     if ($isDryRun) {
                         $this->newLine();
-                        $this->line("  [DRY] MOVE: {$oldRel}");
+                        $this->line("  [DRY] MOVE: {$sourceRel}");
                         $this->line("          TO: {$newRel}");
                         $moved++;
 
                         continue;
                     }
 
-                    // Buat direktori tujuan
-                    $newDir = dirname($newRel);
-                    if (! $disk->exists($newDir)) {
-                        $disk->makeDirectory($newDir);
+                    if (! $disk->exists($destDirRel)) {
+                        $disk->makeDirectory($destDirRel);
                     }
 
-                    // Salin file ke path baru
-                    $oldAbs = $disk->path($oldRel);
-                    $newAbs = $disk->path($newRel);
+                    $copiedDestFiles = [];
+                    $sourceFiles = $disk->allFiles($sourceDirRel);
 
-                    if (! copy($oldAbs, $newAbs)) {
-                        $errors++;
-                        $this->newLine();
-                        $this->error("  COPY FAILED | {$oldRel}");
+                    foreach ($sourceFiles as $sourceFile) {
+                        $subPath = Str::after($sourceFile, $sourceDirRel.'/');
+                        $destFile = $destDirRel.'/'.$subPath;
 
-                        continue;
-                    }
-
-                    // Verifikasi integritas (ukuran sama)
-                    if (filesize($oldAbs) !== filesize($newAbs)) {
-                        @unlink($newAbs);
-                        $errors++;
-                        $this->newLine();
-                        $this->error("  SIZE MISMATCH — rollback | {$oldRel}");
-
-                        continue;
-                    }
-
-                    // Migrasi konversi (pdf_image, dll) jika ada
-                    $oldConvDir = $media->collection_name.'/'.$modelSlug.'-'.$modelId8.'/'.$media->id.'/conversions/';
-                    $newConvDir = dirname($newRel).'/conversions/';
-                    if ($disk->exists($oldConvDir)) {
-                        foreach ($disk->files($oldConvDir) as $convFile) {
-                            $convFilename = basename($convFile);
-                            $newConvPath = $newConvDir.$convFilename;
-                            if (! $disk->exists($newConvPath)) {
-                                $disk->copy($convFile, $newConvPath);
-                            }
+                        if (! $disk->exists($destFile)) {
+                            $disk->copy($sourceFile, $destFile);
+                            $copiedDestFiles[] = $destFile;
                         }
                     }
 
+                    // Verifikasi integritas file utama (ukuran sama dengan sumber)
+                    $destMainAbs = $disk->path($newRel);
+
+                    if (! is_file($destMainAbs) || filesize($resolved) !== filesize($destMainAbs)) {
+                        $disk->delete($copiedDestFiles);
+                        $errors++;
+                        $this->newLine();
+                        $this->error("  SIZE MISMATCH — rollback | {$sourceRel}");
+
+                        continue;
+                    }
+
                     // Hapus file lama setelah berhasil salin
-                    @unlink($oldAbs);
+                    $disk->delete($sourceFiles);
+
+                    try {
+                        $disk->deleteDirectory($sourceDirRel);
+                    } catch (\Throwable) {
+                        // Direktori kosong yang tertinggal dibersihkan di bawah.
+                    }
+
+                    $this->pruneEmptyParentDirectories($disk, $sourceDirRel, $media->collection_name);
 
                     $moved++;
 
@@ -149,5 +164,29 @@ class MigrateMediaPaths extends Command
         }
 
         return ($errors > 0) ? self::FAILURE : self::SUCCESS;
+    }
+
+    /**
+     * Hapus folder induk lama yang sudah kosong (mis. folder identity user
+     * warisan), berhenti di level collection. Best-effort: folder yang
+     * masih berisi tidak disentuh.
+     */
+    private function pruneEmptyParentDirectories(FilesystemAdapter $disk, string $sourceDirRel, string $collection): void
+    {
+        $parent = dirname($sourceDirRel);
+
+        while ($parent !== '.' && $parent !== '' && $parent !== $collection) {
+            if ($disk->directories($parent) !== [] || $disk->files($parent) !== []) {
+                break;
+            }
+
+            try {
+                $disk->deleteDirectory($parent);
+            } catch (\Throwable) {
+                break;
+            }
+
+            $parent = dirname($parent);
+        }
     }
 }
